@@ -27,19 +27,19 @@
     </p>
 
     <h1><span data-lang="zh">项目说明</span><span data-lang="en">Project Overview</span></h1>
-    <p class="sub" data-lang="zh">面向公开发布的 Minecraft Java 版启动器，C++17 + Direct2D 自绘，目录结构与 PCL / 官方启动器完全一致。</p>
-    <p class="sub" data-lang="en">A public Minecraft: Java Edition launcher drawn with C++17 and Direct2D, keeping its directory layout identical to PCL and the official launcher.</p>
+    <p class="sub" data-lang="zh">面向公开发布的 Minecraft Java 版启动器，C++17 + Direct2D 全自绘，目录结构与 PCL / 官方启动器完全一致。</p>
+    <p class="sub" data-lang="en">A public Minecraft: Java Edition launcher drawn entirely in C++17 and Direct2D, keeping its directory layout identical to PCL and the official launcher.</p>
     <div class="doc-meta">
       <span class="chip">C++17</span>
-      <span class="chip">Direct2D</span>
+      <span class="chip">VCUI</span>
       <span class="chip">CMake</span>
       <span class="chip">AGPL-3.0</span>
-      <span class="chip">v0.2 <span data-lang="zh">重构中</span><span data-lang="en">refactor</span></span>
+      <span class="chip">v0.2 <span data-lang="zh">开发中</span><span data-lang="en">in development</span></span>
     </div>
 
     <div class="note">
-      <p data-lang="zh"><strong>当前状态：</strong>v0.2 重构中。架构文档已定稿（2026-11-24），<code>src/</code> 尚未落地，因此本组页面没有实机截图；Electron 版本已移除。</p>
-      <p data-lang="en"><strong>Status:</strong> mid-refactor at v0.2. The architecture document is final (2026-11-24) but <code>src/</code> has not been written yet, so these pages carry no real screenshots; the Electron build has been removed.</p>
+      <p data-lang="zh"><strong>当前状态：</strong>C++ 重写已进入功能开发——<code>src/</code> 落地 57 个文件，主页 / 版本 / 下载 / 管理 / 更多五个一级页面可运行，微软登录、版本扫描与版本页均已接通。Electron 版本已移除；仓库内暂无发布截图。</p>
+      <p data-lang="en"><strong>Status:</strong> the C++ rewrite is in feature development — <code>src/</code> holds 57 files and five top-level pages (home, versions, download, manage, more) run, with Microsoft sign-in, version scanning and the version page wired up. The Electron build is gone, and the repository carries no release screenshots yet.</p>
     </div>
 
     <h2 id="what"><span data-lang="zh">这是什么</span><span data-lang="en">What it is</span></h2>
@@ -73,35 +73,50 @@
         <tbody>
           <tr><td><span data-lang="zh">语言 / 平台</span><span data-lang="en">Language / platform</span></td><td>C++17，MSVC x64，Windows</td></tr>
           <tr><td><span data-lang="zh">界面</span><span data-lang="en">UI</span></td><td>VCUI（XGStudio-cpp-UI），Direct2D 自绘，源码内置于 <code>third_party/VCUI</code></td></tr>
-          <tr><td><span data-lang="zh">基础能力</span><span data-lang="en">Foundations</span></td><td>cpploclib（XGStudio-cpp-Core）：XGLOG / XGFS / XGCFG / XGDL / XGZIP / XGCRYPTO / XGPROC / XGNET / XGTHREAD / XGSHELL / XGCRASH，源码内置</td></tr>
-          <tr><td><span data-lang="zh">启动 / 安装内核</span><span data-lang="en">Launch / install core</span></td><td>LightyLauncherLib（Rust staticlib + C ABI）</td></tr>
-          <tr><td><span data-lang="zh">构建</span><span data-lang="en">Build</span></td><td>CMake ≥ 3.20，顶层工程 + <code>add_subdirectory</code>，vcpkg 提供 curl</td></tr>
-          <tr><td><span data-lang="zh">运行时</span><span data-lang="en">Runtime</span></td><td>全工程统一 <code>/MD</code> 动态 CRT</td></tr>
+          <tr><td><span data-lang="zh">基础能力</span><span data-lang="en">Foundations</span></td><td>cpploclib（XGStudio-cpp-Core）：XGNET / XGCFG / XGFS / XGLOG / XGTHREAD / XGCRYPTO，源码内置</td></tr>
+          <tr><td><span data-lang="zh">下载</span><span data-lang="en">Downloads</span></td><td><span data-lang="zh">Zoe（libcurl 后端）封装成队列，单文件分片 + 续传 + 限速</span><span data-lang="en">Zoe (libcurl backend) wrapped in a queue: per-file chunks, resume, rate limiting</span></td></tr>
+          <tr><td><span data-lang="zh">资源与文本</span><span data-lang="en">Assets and text</span></td><td><span data-lang="zh">libwebp（图标解码）、md4c（Modrinth 简介的 Markdown 渲染）</span><span data-lang="en">libwebp for icon decoding, md4c for Modrinth descriptions</span></td></tr>
+          <tr><td><span data-lang="zh">启动 / 登录内核</span><span data-lang="en">Launch / sign-in core</span></td><td>LightyLauncherLib（Rust staticlib + C ABI，<code>lighty_capi.lib</code>）</td></tr>
+          <tr><td><span data-lang="zh">构建</span><span data-lang="en">Build</span></td><td>CMake ≥ 3.20，顶层工程 + <code>add_subdirectory</code>，全工程 <code>/MD</code></td></tr>
           <tr><td><span data-lang="zh">许可</span><span data-lang="en">License</span></td><td>AGPL-3.0（内置依赖保持 Apache-2.0）</td></tr>
         </tbody>
       </table>
     </div>
 
     <h2 id="ui"><span data-lang="zh">界面</span><span data-lang="en">Interface</span></h2>
-    <p data-lang="zh">界面由 VCUI 承载，规划中的骨架是经典四段结构：</p>
-    <p data-lang="en">The interface is built on VCUI. The planned skeleton is a conventional four-part structure:</p>
+    <p data-lang="zh">界面由 VCUI 承载，主体是「左侧母导航 + 二级导航 + 内容区 + 底部状态栏」：</p>
+    <p data-lang="en">The interface is built on VCUI, structured as a left top-level navigation, a second-level sidebar, a content area and a bottom status bar:</p>
     <div class="matrix">
-      <div class="cell"><b><span data-lang="zh">标题栏</span><span data-lang="en">Title bar</span></b><span data-lang="zh">自绘、可拖拽、与窗口控件同一套主题</span><span data-lang="en">Custom-drawn, draggable, sharing the window's theme</span></div>
-      <div class="cell"><b><span data-lang="zh">侧边导航</span><span data-lang="en">Side navigation</span></b><span data-lang="zh">实例、下载、设置等入口，带选中态与图标位</span><span data-lang="en">Instances, downloads, settings, with selected state and icon slots</span></div>
-      <div class="cell"><b><span data-lang="zh">内容容器</span><span data-lang="en">Content host</span></b><span data-lang="zh">页面栈与切换，页面只读状态</span><span data-lang="en">Page stack and transitions; pages only read state</span></div>
-      <div class="cell"><b><span data-lang="zh">状态栏</span><span data-lang="en">Status bar</span></b><span data-lang="zh">任务进度、日志入口、当前 Root</span><span data-lang="en">Task progress, log entry point, current Root</span></div>
+      <div class="cell"><b><span data-lang="zh">标题栏</span><span data-lang="en">Title bar</span></b><span data-lang="zh">自绘、可拖拽，母导航直接挂在标题栏上</span><span data-lang="en">Custom-drawn and draggable; the top-level nav lives on the title bar</span></div>
+      <div class="cell"><b><span data-lang="zh">主页 / 版本 / 下载 / 管理 / 更多</span><span data-lang="en">Home / Versions / Download / Manage / More</span></b><span data-lang="zh">五个一级入口，选中后展开各自的二级导航</span><span data-lang="en">Five top-level entries, each expanding its own secondary navigation</span></div>
+      <div class="cell"><b><span data-lang="zh">内容区</span><span data-lang="en">Content host</span></b><span data-lang="zh">版本页、下载页、账户页、Java 页、设置页、关于页各自成页</span><span data-lang="en">Separate pages for versions, downloads, accounts, Java, settings and about</span></div>
+      <div class="cell"><b><span data-lang="zh">状态栏</span><span data-lang="en">Status bar</span></b><span data-lang="zh">状态 / 当前账户 / 最近操作 / 任务进度，右侧是当前 Minecraft 目录</span><span data-lang="en">State, current account, last action and task progress, with the active Minecraft folder on the right</span></div>
     </div>
     <p data-lang="zh">
-      主题方面，跟随 VCUI 的浅色 / 深色双主题、强调色与透明度设置；默认浅色，强调色默认 <code>#0071EA</code>，
-      透明度先只作用于背景层。窗口尺寸与 DPI 由 <code>app::App</code> 统一处理。
+      主题跟随 VCUI 的浅色 / 深色双主题、强调色与透明度设置；默认浅色，强调色默认 <code>#0071EA</code>，
+      透明度先只作用于背景层。图标同时支持 webp 与 png（webp 走 libwebp 解码），状态栏文字会按强调色反色。
     </p>
     <p data-lang="en">
-      Theming follows VCUI's light/dark pair plus accent colour and opacity settings: light by default, accent
-      <code>#0071EA</code>, with opacity initially applied to the background layer only. Window sizing and DPI
-      are handled centrally by <code>app::App</code>.
+      Theming follows VCUI's light/dark pair plus accent colour and opacity: light by default, accent
+      <code>#0071EA</code>, with opacity applied to the background layer only. Icons load from both webp and png
+      (webp through libwebp), and status-bar text inverts against the accent colour.
     </p>
-    <p data-lang="zh">由于 <code>src/</code> 尚未落地，本页不附截图；页面清单纯属待定，v0.1 只做容器与占位页验证路由。</p>
-    <p data-lang="en">Because <code>src/</code> is not yet written, this page carries no screenshots; the page list is still open, and v0.1 only builds containers and placeholder pages to validate routing.</p>
+    <p data-lang="zh">仓库内暂未附实机截图；界面参数与状态栏布局可在源码 <code>src/app/App.cpp</code> 中直接核对。</p>
+    <p data-lang="en">The repository ships no live screenshots yet; the UI parameters and status-bar layout can be checked directly in <code>src/app/App.cpp</code>.</p>
+
+    <h2 id="features"><span data-lang="zh">已实现的能力</span><span data-lang="en">What already works</span></h2>
+    <ul>
+      <li data-lang="zh"><strong>多 Root 管理：</strong>加目录时校验 <code>versions\</code> 是否存在、忽略大小写与结尾斜杠去重，成功后自动切换；删除当前 Root 会自动修正。</li>
+      <li data-lang="en"><strong>Multiple Roots:</strong> adding a folder checks for <code>versions\</code>, dedupes case- and trailing-slash-insensitively, then switches to it; removing the active Root repairs the pointer.</li>
+      <li data-lang="zh"><strong>版本扫描与隔离：</strong>只读 <code>versions\*\*.json</code> 头部字段，坏 JSON 跳过；<code>inheritsFrom</code> 链回溯出原版号，按 <code>mods</code> / <code>config</code> / <code>saves</code> / <code>options.txt</code> 启发式判定版本隔离。</li>
+      <li data-lang="en"><strong>Version scanning and isolation:</strong> only the head fields of <code>versions\*\*.json</code> are read and broken JSON is skipped; <code>inheritsFrom</code> is walked back to the vanilla version, and isolation is inferred from <code>mods</code> / <code>config</code> / <code>saves</code> / <code>options.txt</code>.</li>
+      <li data-lang="zh"><strong>下载页：</strong>Modrinth v2 提供 mod / 整合包 / 资源包 / 光影 / 数据包，支持 facet 过滤；原版安装走 Mojang 官方接口，可切 BMCLAPI 镜像。</li>
+      <li data-lang="en"><strong>Downloads:</strong> Modrinth v2 covers mods, modpacks, resource packs, shaders and datapacks with facet filters; vanilla installs use Mojang's API with an optional BMCLAPI mirror.</li>
+      <li data-lang="zh"><strong>账户：</strong>离线账户（按 Java 规则生成 UUID）、微软账户（Lighty 设备码流，存 Minecraft 令牌 + refresh token）、LittleSkin（Yggdrasil 设备码流）。</li>
+      <li data-lang="en"><strong>Accounts:</strong> offline profiles (Java UUID rules), Microsoft accounts (Lighty device-code flow storing the Minecraft token and refresh token) and LittleSkin (Yggdrasil device-code flow).</li>
+      <li data-lang="zh"><strong>Java 管理：</strong>轻量扫描 PATH / 环境变量 / 自带目录，也可全盘深度扫描（可排除目录、带进度回调）；从 <code>release</code> 文件读版本、发行商、位数与 LTS。</li>
+      <li data-lang="en"><strong>Java management:</strong> a light scan of PATH, environment variables and the launcher's own folder, plus a full deep scan with exclusions and progress callbacks; version, vendor, bitness and LTS come from the <code>release</code> file.</li>
+    </ul>
 
     <h2 id="scope"><span data-lang="zh">范围</span><span data-lang="en">Scope</span></h2>
     <div class="kv">

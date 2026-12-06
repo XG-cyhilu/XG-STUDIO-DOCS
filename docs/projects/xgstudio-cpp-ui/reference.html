@@ -47,7 +47,7 @@
       </figure>
       <figure>
         <a href="../../assets/img/vcui-controls.png" target="_blank" rel="noopener"><img src="../../assets/img/vcui-controls.png" alt="Control showcase" loading="lazy"></a>
-        <figcaption><span data-lang="zh">控件总览：17 个控件共用同一套度量</span><span data-lang="en">Control showcase: 17 controls sharing one metric set</span></figcaption>
+        <figcaption><span data-lang="zh">控件总览：38 个控件共用同一套度量（2026-11 构建）</span><span data-lang="en">Control showcase: 38 controls sharing one metric set (November 2026 build)</span></figcaption>
       </figure>
     </div>
 
@@ -108,8 +108,8 @@ void Surface::Paint() {
       </div>
     </div>
 
-    <p data-lang="zh">由于绘制目标是 <code>ID2D1BitmapRenderTarget</code>，库不需要 D3D11 设备、<code>ID2D1Effect</code>、Acrylic 或 Mica；阴影用四层缩放的圆角位图叠加并缓存，代价是它不是真正的高斯模糊。</p>
-    <p data-lang="en">Because the target is an <code>ID2D1BitmapRenderTarget</code>, the library needs no D3D11 device, <code>ID2D1Effect</code>, Acrylic or Mica. Shadows are four scaled rounded bitmaps with caching — the trade-off is that they are not true Gaussian blur.</p>
+    <p data-lang="zh">绘制目标是 <code>ID2D1DeviceContext</code>：整棵树先画进跨帧保留的离屏层（<code>ID2D1Bitmap1</code>，GPU 纹理），每帧只把整层贴一次到 DXGI Flip 交换链，硬件设备创建失败时自动回退 WARP。库仍然不引 <code>ID2D1Effect</code>、Acrylic 或 Mica；阴影用四层缩放的圆角位图叠加并缓存，代价是它不是真正的高斯模糊。</p>
+    <p data-lang="en">Painting targets an <code>ID2D1DeviceContext</code>: the whole tree is drawn into an off-screen <code>ID2D1Bitmap1</code> (a GPU texture) kept across frames, and each frame blits that layer once onto a DXGI flip swap chain, falling back to WARP when hardware device creation fails. The library still avoids <code>ID2D1Effect</code>, Acrylic and Mica; shadows are four scaled rounded bitmaps with caching — the trade-off is that they are not true Gaussian blur.</p>
 
     <h2 id="ime"><span data-lang="zh">输入法：把组合串放对位置</span><span data-lang="en">IME: putting composition in place</span></h2>
     <p data-lang="zh">自绘文本框最容易做残的地方是输入法。这里的做法是接管组合消息，把组合串按光标位置布局，并把系统候选窗锚到光标附近。</p>
@@ -160,7 +160,7 @@ case WM_IME_COMPOSITION:
         </tr></thead>
         <tbody>
           <tr><td><span data-lang="zh">全自绘</span><span data-lang="en">Fully self-drawn</span></td><td><span data-lang="zh">视觉与系统主题解耦，跨版本稳定</span><span data-lang="en">Visuals decoupled from system themes and stable across versions</span></td><td><span data-lang="zh">每个控件的命中、焦点、输入法都要自己实现</span><span data-lang="en">Hit testing, focus and IME must be implemented per control</span></td></tr>
-          <tr><td><span data-lang="zh">只用 D2D 1.0</span><span data-lang="en">Direct2D 1.0 only</span></td><td><span data-lang="zh">硬件要求低，可回退 WARP</span><span data-lang="en">Low hardware requirements, WARP fallback</span></td><td><span data-lang="zh">没有 Effect 链、真高斯与 Acrylic</span><span data-lang="en">No effect graph, true blur or Acrylic</span></td></tr>
+          <tr><td><span data-lang="zh">D2D 1.1 + D3D11 离屏层</span><span data-lang="en">D2D 1.1 + D3D11 off-screen layer</span></td><td><span data-lang="zh">每帧一次整层贴到 Flip 交换链，硬件失败回退 WARP</span><span data-lang="en">One layer blit per frame onto a flip swap chain, WARP on failure</span></td><td><span data-lang="zh">常驻内存升到 18.7 MB；仍没有 Effect 链、真高斯与 Acrylic</span><span data-lang="en">Resident memory up to 18.7 MB; still no effect graph, true blur or Acrylic</span></td></tr>
           <tr><td><span data-lang="zh">空闲挂起</span><span data-lang="en">Idle suspension</span></td><td><span data-lang="zh">静止时 CPU 0%</span><span data-lang="en">0% CPU at rest</span></td><td><span data-lang="zh">动画必须显式唤醒帧循环</span><span data-lang="en">Animation must explicitly wake the frame loop</span></td></tr>
           <tr><td><span data-lang="zh">单一度量 + Token</span><span data-lang="en">Single metrics + tokens</span></td><td><span data-lang="zh">换皮不改控件代码</span><span data-lang="en">Re-theming without touching controls</span></td><td><span data-lang="zh">视觉自由度受 Fluent 2 约束</span><span data-lang="en">Visual freedom bounded by Fluent 2</span></td></tr>
         </tbody>

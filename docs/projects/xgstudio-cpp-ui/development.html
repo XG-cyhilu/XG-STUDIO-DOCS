@@ -45,11 +45,11 @@
       <dt><span data-lang="zh">平台下限</span><span data-lang="en">Platform floor</span></dt>
       <dd><span data-lang="zh">Windows 10 1703 / build 15063（由 Per-Monitor V2 DPI 决定）</span><span data-lang="en">Windows 10 1703 / build 15063 (set by Per-Monitor V2 DPI)</span></dd>
       <dt><span data-lang="zh">图形接口</span><span data-lang="en">Graphics</span></dt>
-      <dd><span data-lang="zh">Direct2D 1.0（<code>ID2D1HwndRenderTarget</code> + <code>ID2D1BitmapRenderTarget</code>）、DirectWrite、DWM</span><span data-lang="en">Direct2D 1.0 (<code>ID2D1HwndRenderTarget</code> + <code>ID2D1BitmapRenderTarget</code>), DirectWrite, DWM</span></dd>
+      <dd><span data-lang="zh">Direct2D 1.1 + D3D11（<code>ID2D1DeviceContext</code>、跨帧离屏层 <code>ID2D1Bitmap1</code>、DXGI Flip 交换链）、DirectWrite、DWM</span><span data-lang="en">Direct2D 1.1 + D3D11 (<code>ID2D1DeviceContext</code>, cross-frame <code>ID2D1Bitmap1</code> layer, DXGI flip swap chain), DirectWrite, DWM</span></dd>
       <dt><span data-lang="zh">构建</span><span data-lang="en">Build</span></dt>
       <dd>CMake，生成器 <code>Visual Studio 17 2022</code>，<code>-A x64</code></dd>
       <dt><span data-lang="zh">链接的系统库</span><span data-lang="en">System libraries</span></dt>
-      <dd><code>d2d1 dwrite dwmapi uxtheme user32 gdi32 ole32 imm32</code></dd>
+      <dd><code>d2d1 d3d11 dxgi dxguid dwrite dwmapi uxtheme user32 gdi32 ole32 imm32 windowscodecs</code></dd>
       <dt><span data-lang="zh">产物</span><span data-lang="en">Artifacts</span></dt>
       <dd><code>vcui.lib</code><span data-lang="zh">（<code>VCUI_BUILD_SHARED=ON</code> 时为 DLL + 导入库）</span><span data-lang="en"> (<code>vcui.dll</code> + import library when <code>VCUI_BUILD_SHARED=ON</code>)</span></dd>
     </div>
@@ -58,12 +58,14 @@
     <div class="tree-box"><pre data-file="XGStudio-cpp-UI/">XGStudio-cpp-UI/
 ├─ <span class="path">include/vcui/</span>          <span class="note"># public headers — the only part consumers need</span>
 │  ├─ vcui.h               <span class="note"># single include + Version</span>
+│  ├─ Export.h             <span class="note"># VCUI_API (static / DLL)</span>
 │  ├─ Color.h              <span class="note"># color helpers, Tokens / Metrics / Palette / type ramp</span>
 │  ├─ Theme.h              <span class="note"># palette + mode + accent</span>
 │  ├─ Gfx.h                <span class="note"># drawing context for custom controls</span>
 │  ├─ Widget.h             <span class="note"># base class, PaintCtx, hit testing, animation</span>
 │  ├─ Layout.h             <span class="note"># Stack / Card / Grid / Absolute / Divider / ScrollView</span>
-│  ├─ Controls.h           <span class="note"># 17 controls + feedback layer</span>
+│  ├─ VirtualList.h        <span class="note"># virtualised row list (Table / long lists)</span>
+│  ├─ Controls.h            <span class="note"># 38 controls + menu/table models + feedback &amp; window classes</span>
 │  ├─ Surface.h            <span class="note"># host window: DPI, frame loop, routing, focus, overlays</span>
 │  └─ App.h                <span class="note"># AppOptions + CreateAppWindow / CreateAppSurface / RunAppLoop</span>
 ├─ <span class="path">src/</span>                    <span class="note"># implementation (private)</span>
@@ -71,8 +73,12 @@
 │  ├─ frame.cpp            <span class="note"># VCUIFrameDemo: four pages + sub-navigation (README screenshots)</span>
 │  ├─ main.cpp             <span class="note"># VCUIDemo: all controls</span>
 │  ├─ minimal.cpp          <span class="note"># VCUIMinimal: smallest usable example</span>
-│  └─ multiwin.cpp         <span class="note"># VCUIMultiWin: multiple windows, shared loop</span>
-├─ <span class="path">tools/layoutcheck.cpp</span>  <span class="note"># headless layout self-check</span>
+│  ├─ multiwin.cpp         <span class="note"># VCUIMultiWin: multiple windows, shared loop</span>
+│  └─ virtual.cpp          <span class="note"># VirtualList demo</span>
+├─ <span class="path">tools/</span>
+│  ├─ layoutcheck.cpp      <span class="note"># headless layout self-check</span>
+│  ├─ tokencheck.cpp       <span class="note"># token / metrics consistency check</span>
+│  └─ rendercheck.cpp      <span class="note"># off-screen D3D11 + D2D render to PNG, no window</span>
 ├─ <span class="path">docs/</span>                  <span class="note"># screenshots used by the README</span>
 └─ CMakeLists.txt</pre></div>
 
@@ -140,31 +146,54 @@
       <div class="cell"><b>Spacer(size) / Divider()</b><span data-lang="zh">留白与 1px 分隔线</span><span data-lang="en">Spacing and a 1 px divider</span></div>
     </div>
 
-    <h3 id="api-controls"><span data-lang="zh">17 个控件</span><span data-lang="en">The 17 controls</span></h3>
+    <h3 id="api-controls"><span data-lang="zh">38 个控件与窗口类</span><span data-lang="en">The 38 controls and window classes</span></h3>
     <details>
       <summary><span data-lang="zh">控件与主要成员（展开）</span><span data-lang="en">Controls and key members (expand)</span></summary>
       <div class="detail-body">
+        <p data-lang="zh">下表按 <code>Controls.h</code> 的声明顺序排列；<code>MenuItem</code> / <code>TableColumn</code> 等是菜单与表格的数据结构，不是控件。</p>
+        <p data-lang="en">The table follows the declaration order in <code>Controls.h</code>; <code>MenuItem</code> / <code>TableColumn</code> and similar are data structures for menus and tables, not controls.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th><span data-lang="zh">控件</span><span data-lang="en">Control</span></th><th><span data-lang="zh">主要成员</span><span data-lang="en">Key members</span></th></tr></thead>
             <tbody>
               <tr><td><code>Label</code></td><td>Text, Size, Weight, LineHeight, UseType, Color, Align, VAlignMode, Wrap, Ellipsis</td></tr>
               <tr><td><code>Button</code></td><td>Text, Glyph, Primary, Danger, MinWidth, Clicked</td></tr>
-              <tr><td><code>IconButton</code></td><td>Glyph, GlyphSize, Ghost, Clicked</td></tr>
               <tr><td><code>Checkbox</code></td><td>On, Text, Changed(bool)</td></tr>
               <tr><td><code>Switch</code></td><td>On, Changed(bool)</td></tr>
-              <tr><td><code>Input</code></td><td>Text, Placeholder, Caret, SelAnchor, MaxWidth, Changed, Submitted</td></tr>
+              <tr><td><code>Input</code></td><td>Text, Placeholder, Caret, SelAnchor, MaxWidth, RightPad, KeyFilter, CharFilter, Changed, Submitted</td></tr>
+              <tr><td><code>SpinButton</code></td><td>Value, Min, Max, Step, Precision, Wrap, ShowButtons, ReadOnly, Changed(double), SetValue()</td></tr>
               <tr><td><code>Slider</code></td><td>Value (0..1), Changed(float)</td></tr>
               <tr><td><code>Progress</code></td><td>Value (0..1), Indeterminate</td></tr>
               <tr><td><code>Segmented</code></td><td>Items, Active, Changed(int)</td></tr>
+              <tr><td><code>Tablist</code></td><td>Items, Glyphs, Selected, Vertical, Scrollable, Changed(int)</td></tr>
+              <tr><td><code>TextArea</code></td><td>Text, Placeholder, FontSize, MinHeight, ReadOnly, MaxLength, Caret, SelAnchor, Changed(str)</td></tr>
+              <tr><td><code>RadioButton</code></td><td>Text, Checked, Changed(bool)；同容器自动互斥</td></tr>
+              <tr><td><code>ToggleButton</code></td><td>Text, Glyph, Checked, Changed(bool)</td></tr>
+              <tr><td><code>HyperlinkButton</code></td><td>Text, Size, Clicked</td></tr>
+              <tr><td><code>SplitButton</code></td><td>Text, Glyph, Items, Clicked, ItemChosen(int)</td></tr>
+              <tr><td><code>Menu</code></td><td>Items(MenuItem), Chosen(int)；<code>Menu::Open(menu, owner, x, y)</code> 挂到 Overlay</td></tr>
+              <tr><td><code>CommandBar</code></td><td>Items(CommandItem), Command(int)</td></tr>
+              <tr><td><code>NavigationView</code></td><td>Items, Glyphs, Selected, PaneOpen, PaneWidth, ShowSearch, Changed(int), BuildPage(int)</td></tr>
+              <tr><td><code>Breadcrumb</code></td><td>Items, Gap, Clicked(int)；窄宽度自动折叠中间项</td></tr>
+              <tr><td><code>Table</code></td><td>Columns(TableColumn), Rows, SortColumn, SortAsc, Selected, RowClicked(int), Sorted(int,bool)</td></tr>
+              <tr><td><code>Expander</code></td><td>Header, Body, Expanded, Changed(bool)</td></tr>
+              <tr><td><code>SettingsCard</code></td><td>Title, Description, Glyph, Action, Clickable, Clicked</td></tr>
+              <tr><td><code>Image</code></td><td>Source(png/jpg/bmp/gif 首帧), Fit, Radius, Async, KeepAspect</td></tr>
+              <tr><td><code>Avatar</code></td><td>Name, Source, Size, Circle</td></tr>
+              <tr><td><code>RichText</code></td><td>Runs(RichRun), Size, Wrap, Align</td></tr>
               <tr><td><code>Badge</code></td><td>Text, ToneKind</td></tr>
               <tr><td><code>NavItem</code></td><td>Text, Glyph, Active, Clicked（同容器内自动单选）</td></tr>
               <tr><td><code>ListRow</code></td><td>Title, Sub, Right, Selected, Clicked</td></tr>
+              <tr><td><code>IconButton</code></td><td>Glyph, GlyphSize, Ghost, Clicked</td></tr>
               <tr><td><code>Dropdown</code></td><td>Items, Selected, MenuWidth, Changed(int)</td></tr>
+              <tr><td><code>ColorPicker</code></td><td>Color, SquareH, HueH, ShowHex, Swatches, Changed(color), SetColor()</td></tr>
+              <tr><td><code>SvgIcon</code></td><td>Path, IconSize, Stroke, Filled, Color</td></tr>
+              <tr><td><code>Spinner</code></td><td>Size, Dots, DotScale, Color, Speed</td></tr>
+              <tr><td><code>Skeleton</code></td><td>Radius, Period, Delay, Base；<code>Skeleton(h)</code> 直接给高度</td></tr>
               <tr><td><code>Tooltip</code></td><td><span data-lang="zh">通常由 <code>Widget::Tooltip</code> 触发，无需手动创建</span><span data-lang="en">Usually triggered by <code>Widget::Tooltip</code></span></td></tr>
-              <tr><td><code>InfoBar</code></td><td><span data-lang="zh">由 <code>Surface::ShowInfoBar</code> 创建</span><span data-lang="en">Created by <code>Surface::ShowInfoBar</code></span></td></tr>
+              <tr><td><code>InfoBar</code></td><td><span data-lang="zh">由 <code>Surface::ShowInfoBar(text, tone, seconds)</code> 创建</span><span data-lang="en">Created by <code>Surface::ShowInfoBar(text, tone, seconds)</code></span></td></tr>
               <tr><td><code>Dialog</code></td><td>Open(host, title, body, actions, dismissOnScrim, width)</td></tr>
-              <tr><td><code>TitleBar</code></td><td>Title, BtnWidth, ShowMinimize/Maximize/Close, Fill, NavItems, NavIndex, NavCentered, NavChanged</td></tr>
+              <tr><td><code>TitleBar</code></td><td>Title, BtnWidth, ShowMinimize/Maximize/Close, Fill, OnCloseRequested, NavItems, NavIndex, NavCentered, NavGap, NavChanged</td></tr>
             </tbody>
           </table>
         </div>
@@ -172,8 +201,8 @@
     </details>
 
     <h3 id="api-gfx">Gfx</h3>
-    <p data-lang="zh">自定义控件在 <code>Paint</code> 里通过 <code>PaintCtx</code> 拿到 <code>Gfx</code>、<code>Tokens</code>、<code>Metrics</code>、<code>scale</code> 与 <code>time</code>。绘制方法包括 <code>Clear</code>、<code>FillRect</code>、<code>RoundRect</code>、<code>StrokeRect</code>、<code>Line</code>、<code>Circle</code>、<code>StrokeCircle</code>、<code>Shadow</code>、<code>Text</code>、<code>TextTrim</code>、<code>Glyph</code>、<code>TextW</code>、<code>PushClip</code>/<code>PopClip</code>。</p>
-    <p data-lang="en">Inside <code>Paint</code>, <code>PaintCtx</code> exposes <code>Gfx</code>, <code>Tokens</code>, <code>Metrics</code>, <code>scale</code> and <code>time</code>. Drawing methods include <code>Clear</code>, <code>FillRect</code>, <code>RoundRect</code>, <code>StrokeRect</code>, <code>Line</code>, <code>Circle</code>, <code>StrokeCircle</code>, <code>Shadow</code>, <code>Text</code>, <code>TextTrim</code>, <code>Glyph</code>, <code>TextW</code>, <code>PushClip</code>/<code>PopClip</code>.</p>
+    <p data-lang="zh">自定义控件在 <code>Paint</code> 里通过 <code>PaintCtx</code> 拿到 <code>Gfx</code>、<code>Tokens</code>、<code>Metrics</code>、<code>scale</code> 与 <code>time</code>。绘制方法包括 <code>Clear</code>、<code>FillRect</code>、<code>RoundRect</code>、<code>FillLinear</code>、<code>StrokeRect</code>、<code>Line</code>、<code>Circle</code>、<code>StrokeCircle</code>、<code>Shadow</code>、<code>SvgPath</code>、<code>Text</code>、<code>TextTrim</code>、<code>Glyph</code>、<code>TextW</code>、<code>PushClip</code>/<code>PushClipRound</code>/<code>PopClip</code>；像素对齐用 <code>Snap</code> 与 <code>StrokeW</code>。</p>
+    <p data-lang="en">Inside <code>Paint</code>, <code>PaintCtx</code> exposes <code>Gfx</code>, <code>Tokens</code>, <code>Metrics</code>, <code>scale</code> and <code>time</code>. Drawing methods include <code>Clear</code>, <code>FillRect</code>, <code>RoundRect</code>, <code>FillLinear</code>, <code>StrokeRect</code>, <code>Line</code>, <code>Circle</code>, <code>StrokeCircle</code>, <code>Shadow</code>, <code>SvgPath</code>, <code>Text</code>, <code>TextTrim</code>, <code>Glyph</code>, <code>TextW</code>, <code>PushClip</code>/<code>PushClipRound</code>/<code>PopClip</code>; <code>Snap</code> and <code>StrokeW</code> handle pixel alignment.</p>
 
     <h2 id="quickstart"><span data-lang="zh">快速开始</span><span data-lang="en">Quick start</span></h2>
 
@@ -255,7 +284,7 @@ target_link_libraries(YourApp PRIVATE VCUI::vcui)
           <tr><td><span data-lang="zh">操作系统</span><span data-lang="en">OS</span></td><td><span data-lang="zh">Windows 10 1703（15063）及以上，含 Windows 11</span><span data-lang="en">Windows 10 1703 (15063)+, including Windows 11</span></td></tr>
           <tr><td><span data-lang="zh">编译器</span><span data-lang="en">Compiler</span></td><td><span data-lang="zh">MSVC 2019 / 2022，C++17</span><span data-lang="en">MSVC 2019/2022, C++17</span></td></tr>
           <tr><td><span data-lang="zh">架构</span><span data-lang="en">Architecture</span></td><td><span data-lang="zh">x64 已验证</span><span data-lang="en">x64 verified</span></td></tr>
-          <tr><td><span data-lang="zh">图形</span><span data-lang="en">Graphics</span></td><td><span data-lang="zh">Direct2D 1.0 兼容，含 WARP</span><span data-lang="en">Direct2D 1.0 compatible, including WARP</span></td></tr>
+          <tr><td><span data-lang="zh">图形</span><span data-lang="en">Graphics</span></td><td><span data-lang="zh">支持 D3D11（Feature Level 10_0 及以上）的显卡与驱动，失败回退 WARP</span><span data-lang="en">D3D11 at feature level 10_0 or above, with WARP fallback</span></td></tr>
         </tbody>
       </table>
     </div>

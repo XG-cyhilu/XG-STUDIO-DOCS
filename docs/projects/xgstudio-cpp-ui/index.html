@@ -27,11 +27,12 @@
     </p>
 
     <h1><span data-lang="zh">项目说明</span><span data-lang="en">Project Overview</span></h1>
-    <p class="sub" data-lang="zh">XGStudio-cpp-UI 是一套用 C++17 与 Direct2D 实现的 Windows 桌面控件库，版本 1.0.0，Apache-2.0 许可。</p>
-    <p class="sub" data-lang="en">XGStudio-cpp-UI is a Windows desktop control library written in C++17 with Direct2D. Version 1.0.0, Apache-2.0.</p>
+    <p class="sub" data-lang="zh">XGStudio-cpp-UI 是一套用 C++17 与 Direct2D 1.1 实现的 Windows 桌面控件库，38 个控件、版本 1.0.0，Apache-2.0 许可。</p>
+    <p class="sub" data-lang="en">XGStudio-cpp-UI is a Windows desktop control library written in C++17 on Direct2D 1.1 — 38 controls, version 1.0.0, Apache-2.0.</p>
     <div class="doc-meta">
       <span class="chip">C++17</span>
-      <span class="chip">Direct2D</span>
+      <span class="chip">Direct2D 1.1</span>
+      <span class="chip">D3D11</span>
       <span class="chip">DirectWrite</span>
       <span class="chip">Win32</span>
       <span class="chip">v1.0.0</span>
@@ -70,7 +71,7 @@
         <tbody>
           <tr><td><span data-lang="zh">语言</span><span data-lang="en">Language</span></td><td>C++17</td><td><span data-lang="zh">MSVC 2019 / 2022</span><span data-lang="en">MSVC 2019 / 2022</span></td></tr>
           <tr><td><span data-lang="zh">窗口与输入</span><span data-lang="en">Window and input</span></td><td>Win32</td><td><span data-lang="zh">自建消息循环，Per-Monitor V2 DPI</span><span data-lang="en">Own message loop, Per-Monitor V2 DPI</span></td></tr>
-          <tr><td><span data-lang="zh">图形</span><span data-lang="en">Graphics</span></td><td><span data-lang="zh">Direct2D 1.0</span><span data-lang="en">Direct2D 1.0</span></td><td><span data-lang="zh">持久离屏层，不依赖 D3D11 或 Effects</span><span data-lang="en">Persistent off-screen layer, no D3D11 or Effects dependency</span></td></tr>
+          <tr><td><span data-lang="zh">图形</span><span data-lang="en">Graphics</span></td><td><span data-lang="zh">Direct2D 1.1 + D3D11</span><span data-lang="en">Direct2D 1.1 + D3D11</span></td><td><span data-lang="zh">跨帧保留的离屏层 + Flip 交换链，失败回退 WARP；不引 Effect Graph</span><span data-lang="en">Persistent off-screen layer on a flip swap chain, WARP fallback; no effect graph</span></td></tr>
           <tr><td><span data-lang="zh">文字</span><span data-lang="en">Text</span></td><td>DirectWrite</td><td><span data-lang="zh">文本布局缓存，Fluent type ramp</span><span data-lang="en">Cached text layouts, Fluent type ramp</span></td></tr>
           <tr><td><span data-lang="zh">构建</span><span data-lang="en">Build</span></td><td>CMake</td><td><span data-lang="zh">Visual Studio 2022 生成器，产物为静态库</span><span data-lang="en">Visual Studio 2022 generator, static library output</span></td></tr>
           <tr><td><span data-lang="zh">许可</span><span data-lang="en">License</span></td><td>Apache-2.0</td><td><span data-lang="zh">适合商用与再分发</span><span data-lang="en">Suitable for commercial use and redistribution</span></td></tr>
@@ -123,15 +124,15 @@
           <th><span data-lang="zh">实测（低配测试机）</span><span data-lang="en">Measured (low-end test machine)</span></th>
         </tr></thead>
         <tbody>
-          <tr><td><span data-lang="zh">启动后内存</span><span data-lang="en">Memory after launch</span></td><td>12.7 MB</td></tr>
+          <tr><td><span data-lang="zh">启动后内存</span><span data-lang="en">Memory after launch</span></td><td>18.7 MB<span class="sub"> / 峰值 22 MB</span></td></tr>
           <tr><td><span data-lang="zh">空闲 CPU / GPU</span><span data-lang="en">Idle CPU / GPU</span></td><td>0 % / 0 %</td></tr>
-          <tr><td><span data-lang="zh">持续切页时 CPU / GPU</span><span data-lang="en">CPU / GPU while switching pages</span></td><td>≤ 5 % / ≤ 10 %</td></tr>
+          <tr><td><span data-lang="zh">持续切页时 CPU / GPU</span><span data-lang="en">CPU / GPU while switching pages</span></td><td>5.1 % / 0 %</td></tr>
           <tr><td><span data-lang="zh">单帧绘制</span><span data-lang="en">Frame paint</span></td><td>&lt; 12 ms</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="sub" data-lang="zh">测试机为 Intel Core i7-3520M、12GB DDR3、Intel HD Graphics 4000，使用库内展示程序。</p>
-    <p class="sub" data-lang="en">Test machine: Intel Core i7-3520M, 12 GB DDR3, Intel HD Graphics 4000, running the bundled demo.</p>
+    <p class="sub" data-lang="zh">2026-12 在 Intel Core i7-3520M、12GB DDR3、Intel HD Graphics 4000 上用库内展示程序重测；比 D2D 1.0 版本多出的内存主要是 D3D11 设备、Flip 交换链与常驻离屏层。</p>
+    <p class="sub" data-lang="en">Re-measured in December 2026 on an Intel Core i7-3520M, 12 GB DDR3, Intel HD Graphics 4000, running the bundled demo; the extra memory over the Direct2D 1.0 build is the D3D11 device, flip swap chain and resident off-screen layer.</p>
 
     <h2 id="scope"><span data-lang="zh">适用范围与限制</span><span data-lang="en">Scope and limits</span></h2>
     <div class="kv">
@@ -140,12 +141,12 @@
       <dt><span data-lang="zh">架构</span><span data-lang="en">Architecture</span></dt>
       <dd><span data-lang="zh">已验证 x64；x86 与 ARM64 尚未测试。</span><span data-lang="en">x64 verified; x86 and ARM64 untested.</span></dd>
       <dt><span data-lang="zh">图形下限</span><span data-lang="en">Graphics floor</span></dt>
-      <dd><span data-lang="zh">任意支持 Direct2D 1.0 的显卡或驱动，含 WARP 软件回退。</span><span data-lang="en">Any GPU or driver supporting Direct2D 1.0, including the WARP software fallback.</span></dd>
+      <dd><span data-lang="zh">支持 D3D11、Feature Level 10_0 及以上的显卡与驱动；设备创建失败自动回退 WARP 软渲染。</span><span data-lang="en">A GPU and driver supporting D3D11 at feature level 10_0 or above; creation failure falls back to WARP software rendering.</span></dd>
       <dt><span data-lang="zh">主要使用方</span><span data-lang="en">Primary consumer</span></dt>
       <dd><span data-lang="zh">Void Craft Launcher 的界面层；也可用于其他 Windows C++17 桌面工程。</span><span data-lang="en">The UI layer of Void Craft Launcher; also usable in other Windows C++17 desktop projects.</span></dd>
     </div>
-    <p data-lang="zh">已知限制：滚动没有惯性余速；下拉只向下展开；跨屏 DPI 变化尚未实测重算；阴影是四层圆角位图叠加而非真高斯；切页只有新页入场动画。</p>
-    <p data-lang="en">Known limits: no inertial scrolling; dropdowns only open downwards; cross-monitor DPI changes are not recalculated at runtime; shadows are four stacked rounded bitmaps rather than a true Gaussian; page transitions animate only the incoming page.</p>
+    <p data-lang="zh">已知限制：下拉没有 type-ahead 输入跳转，菜单只支持平铺项（无子菜单 / 分组 / 超长滚动）；阴影是四层圆角位图叠加而非真高斯；旧页淡出尚未实现，只有新页入场；无障碍（UI Automation）与文件拖放未接；<code>Table</code> 只收字符串单元格，无列宽拖拽与多选。</p>
+    <p data-lang="en">Known limits: dropdowns have no type-ahead, menus are flat (no submenus, groups or long-list scrolling); shadows are four stacked rounded bitmaps rather than a true Gaussian; only the incoming page animates, the old page hard-cuts; accessibility (UI Automation) and file drop are not wired; <code>Table</code> takes string cells only, with no column resizing or multi-select.</p>
 
     <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
     <ul>

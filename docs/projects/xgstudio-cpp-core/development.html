@@ -36,13 +36,13 @@
         <thead><tr><th><span data-lang="zh">项目</span><span data-lang="en">Item</span></th><th><span data-lang="zh">值</span><span data-lang="en">Value</span></th></tr></thead>
         <tbody>
           <tr><td><span data-lang="zh">语言标准</span><span data-lang="en">Language</span></td><td>C++17（<code>/std:c++17</code>，<code>/utf-8</code>，<code>/permissive-</code>）</td></tr>
-          <tr><td><span data-lang="zh">编译器</span><span data-lang="en">Compiler</span></td><td>MSVC 2022（x64），源码 UTF-8 with BOM</td></tr>
-          <tr><td><span data-lang="zh">构建系统</span><span data-lang="en">Build system</span></td><td>CMake ≥ 3.20，生成 Visual Studio 解决方案</td></tr>
+          <tr><td><span data-lang="zh">编译器</span><span data-lang="en">Compiler</span></td><td><span data-lang="zh">MSVC 2022（x64）为默认；MinGW-w64 GCC（UCRT / MSVCRT，posix 线程）可选，源码 UTF-8 with BOM</span><span data-lang="en">MSVC 2022 (x64) by default; optionally MinGW-w64 GCC (UCRT / MSVCRT, posix threads); sources are UTF-8 with BOM</span></td></tr>
+          <tr><td><span data-lang="zh">构建系统</span><span data-lang="en">Build system</span></td><td>CMake ≥ 3.20，生成 Visual Studio 解决方案；GCC 分支用 Ninja</td></tr>
           <tr><td><span data-lang="zh">依赖管理</span><span data-lang="en">Dependencies</span></td><td>vcpkg manifest（<code>vcpkg.json</code>），静态三元组 <code>x64-windows-static</code></td></tr>
-          <tr><td><span data-lang="zh">唯一外部库</span><span data-lang="en">Only external library</span></td><td>libcurl（Schannel 后端，含 zlib），仅 XGNET / XGDL 使用</td></tr>
+          <tr><td><span data-lang="zh">唯一外部库</span><span data-lang="en">Only external library</span></td><td><span data-lang="zh">libcurl（Schannel 后端），仅 XGNET 使用；GCC 分支暂不构建 XGNET</span><span data-lang="en">libcurl (Schannel backend), used by XGNET only; XGNET is not built in the GCC branch</span></td></tr>
           <tr><td><span data-lang="zh">系统 API</span><span data-lang="en">System APIs</span></td><td>CNG（bcrypt）、Win32、DWM、DbgHelp、WinHTTP 无关</td></tr>
-          <tr><td><span data-lang="zh">测试</span><span data-lang="en">Testing</span></td><td>CTest，13 条用例，全部离线</td></tr>
-          <tr><td><span data-lang="zh">CI</span><span data-lang="en">CI</span></td><td>GitHub Actions，windows-latest，configure → build → ctest，约 50 秒</td></tr>
+          <tr><td><span data-lang="zh">测试</span><span data-lang="en">Testing</span></td><td><span data-lang="zh">CTest，13 条用例，全部离线；另有可选 fuzz 与 benchmark</span><span data-lang="en">CTest with 13 offline cases, plus optional fuzz and benchmark targets</span></td></tr>
+          <tr><td><span data-lang="zh">CI</span><span data-lang="en">CI</span></td><td><span data-lang="zh">GitHub Actions，windows-latest，configure → build → ctest（含 fuzz 冒烟）</span><span data-lang="en">GitHub Actions on windows-latest: configure → build → ctest, including the fuzz smoke</span></td></tr>
           <tr><td><span data-lang="zh">许可</span><span data-lang="en">License</span></td><td>Apache-2.0，文件头 SPDX</td></tr>
         </tbody>
       </table>
@@ -54,25 +54,27 @@
 ├─ CMakeLists.txt              # 聚合入口 + 逐模块 option
 ├─ vcpkg.json                  # libcurl 依赖声明
 ├─ CHANGELOG.md
-├─ modDownload/                # XGDL
-│  ├─ include/xgdl/xgdl.h
-│  ├─ src/  Engine.cpp · Manager.cpp · Util.cpp · internal.h
+├─ modPatch/                   # XGPATCH
+│  ├─ include/xgpatch/xgpatch.h
+│  ├─ src/  xgpatch.cpp
 │  ├─ demo/main.cpp
 │  ├─ CMakeLists.txt
 │  └─ README.md
 ├─ modLog/      include/xglog/xglog.h      src/xglog.cpp
 ├─ modProc/     include/xgproc/xgproc.h    src/xgproc.cpp
 ├─ modCrypto/   include/xgcrypto/xgcrypto.h src/xgcrypto.cpp
-├─ modSecure/   include/xgsecure/xgsecure.h src/xgsecure.cpp
-├─ modZip/      include/xgzip/xgzip.h      src/xgzip.cpp · inflate.cpp · deflate.cpp · ZipWrite.cpp
 ├─ modFs/       include/xgfs/xgfs.h        src/xgfs.cpp
+├─ modWatch/    include/xgwatch/xgwatch.h  src/xgwatch.cpp
 ├─ modCfg/      include/xgcfg/xgcfg.h      src/xgcfg.cpp
 ├─ modThread/   include/xgthread/xgthread.h src/xgthread.cpp
 ├─ modNet/      include/xgnet/xgnet.h      src/xgnet.cpp · gzip.cpp
+├─ modSecure/   include/xgsecure/xgsecure.h src/xgsecure.cpp
 ├─ modShell/    include/xgshell/xgshell.h  src/xgshell.cpp
 ├─ modCrash/    include/xgcrash/xgcrash.h  src/xgcrash.cpp
 ├─ modCore/     include/xgcore/xgcore.h    src/xgcore.cpp
-├─ tests/       cfg/ core/ crash/ crypto/ fs/ log/ net/ proc/ secure/ shell/ thread/ zip/
+├─ fuzz/                       # CPPLOCLIB_BUILD_FUZZ=ON 时编译：cfg / net-gzip / patch
+├─ bench/                      # CPPLOCLIB_BUILD_BENCH=ON 时编译：xgbench_patch · xgbench_watch
+├─ tests/       cfg/ core/ crash/ crypto/ fs/ log/ net/ patch/ proc/ secure/ shell/ thread/ watch/
 │  ├─ CMakeLists.txt
 │  └─ test_util.h
 └─ .github/workflows/</pre>
@@ -85,12 +87,12 @@
       <table>
         <thead><tr><th><span data-lang="zh">模块</span><span data-lang="en">Module</span></th><th><span data-lang="zh">链接目标</span><span data-lang="en">Target</span></th><th><span data-lang="zh">头文件</span><span data-lang="en">Header</span></th><th><span data-lang="zh">主要入口</span><span data-lang="en">Main entry points</span></th></tr></thead>
         <tbody>
-          <tr><td>XGDL</td><td><code>XGDL::xgdl</code></td><td><code>xgdl/xgdl.h</code></td><td><code>Manager</code>: <code>Add</code> / <code>Start</code> / <code>Pause</code> / <code>Cancel</code> / <code>Snapshot</code> / <code>PollEvent</code> / <code>QueryTask</code> / <code>WaitIdle</code></td></tr>
+          <tr><td>XGPATCH</td><td><code>XGPATCH::xgpatch</code></td><td><code>xgpatch/xgpatch.h</code></td><td><code>Make</code> / <code>Apply</code> / <code>Inspect</code>；<code>MakeOptions</code>、<code>ApplyOptions</code>、<code>Stats</code>、<code>Progress</code>、<code>Info</code></td></tr>
           <tr><td>XGLOG</td><td><code>XGLOG::xglog</code></td><td><code>xglog/xglog.h</code></td><td><code>Init</code> / <code>Shutdown</code> / <code>Flush</code> / <code>SetLevel</code> / <code>Logf</code> / <code>VLogf</code> / <code>UiPoll</code> / <code>Dropped</code></td></tr>
           <tr><td>XGPROC</td><td><code>XGPROC::xgproc</code></td><td><code>xgproc/xgproc.h</code></td><td><code>Process</code>（<code>Options</code>、<code>Line</code>、<code>Result</code>、<code>Encoding</code>）、<code>Quote</code> / <code>JoinArgs</code></td></tr>
           <tr><td>XGCRYPTO</td><td><code>XGCRYPTO::xgcrypto</code></td><td><code>xgcrypto/xgcrypto.h</code></td><td><code>Hash</code> / <code>HashFile</code> / <code>ToHex</code> / <code>FromHex</code> / <code>Equals</code>、<code>Alg</code></td></tr>
           <tr><td>XGSECURE</td><td><code>XGSECURE::xgsecure</code></td><td><code>xgsecure/xgsecure.h</code></td><td>Base64、<code>RandomBytes</code>、HMAC、AES-GCM、PBKDF2</td></tr>
-          <tr><td>XGZIP</td><td><code>XGZIP::xgzip</code></td><td><code>xgzip/xgzip.h</code></td><td><code>List</code> / <code>ReadEntry</code> / <code>Extract</code> / <code>Crc32</code>；<code>Entry</code>、<code>ExtractOptions</code>、<code>Result</code></td></tr>
+          <tr><td>XGWATCH</td><td><code>XGWATCH::xgwatch</code></td><td><code>xgwatch/xgwatch.h</code></td><td><code>Watcher</code>: <code>Start</code> / <code>Poll</code> / <code>Stop</code> / <code>Dropped</code> / <code>Overflows</code>；<code>Options</code>、<code>Event</code>、<code>Action</code>、<code>MatchFilter</code></td></tr>
           <tr><td>XGFS</td><td><code>XGFS::xgfs</code></td><td><code>xgfs/xgfs.h</code></td><td><code>Normalize</code> / <code>Join</code> / <code>FileName</code> / <code>Stem</code> / <code>Extension</code> / <code>Parent</code> / <code>Exists</code> / <code>IsDir</code> / <code>Size</code></td></tr>
           <tr><td>XGCFG</td><td><code>XGCFG::xgcfg</code></td><td><code>xgcfg/xgcfg.h</code></td><td><code>Config</code>（<code>Load</code> / <code>Save</code> / <code>Get*</code> / <code>Set</code> / <code>Changed</code> / <code>Reload</code>）、<code>Value</code>、<code>Binder</code></td></tr>
           <tr><td>XGTHREAD</td><td><code>XGTHREAD::xgthread</code></td><td><code>xgthread/xgthread.h</code></td><td><code>Pool</code>: <code>Post</code> / <code>WaitIdle</code> / <code>Shutdown</code>；<code>MainQueue</code>；<code>HardwareThreads</code></td></tr>
@@ -119,7 +121,7 @@
 <pre data-file="CMakeLists.txt">add_subdirectory(third_party/cpploclib)
 
 target_link_libraries(YourApp PRIVATE
-    XGDL::xgdl
+    XGPATCH::xgpatch
     XGLOG::xglog
     XGCFG::xgcfg)</pre>
         </div>
@@ -144,24 +146,26 @@ ctest --test-dir .build -C Release --output-on-failure</pre>
       <table>
         <thead><tr><th><span data-lang="zh">选项</span><span data-lang="en">Option</span></th><th><span data-lang="zh">默认</span><span data-lang="en">Default</span></th><th><span data-lang="zh">作用</span><span data-lang="en">Effect</span></th></tr></thead>
         <tbody>
-          <tr><td><code>CPPLOCLIB_BUILD_&lt;MODULE&gt;</code></td><td>ON</td><td><span data-lang="zh">逐模块开关（DOWNLOAD / LOG / PROC / CRYPTO / ZIP / FS / CFG / THREAD / NET / SECURE / SHELL / CRASH / CORE）</span><span data-lang="en">Per-module switch (DOWNLOAD / LOG / PROC / CRYPTO / ZIP / FS / CFG / THREAD / NET / SECURE / SHELL / CRASH / CORE)</span></td></tr>
-          <tr><td><code>CPPLOCLIB_BUILD_DEMOS</code></td><td>ON</td><td><span data-lang="zh">构建各模块 demo；XGDL 的 <code>--selfcheck</code> 依赖它</span><span data-lang="en">Build module demos; XGDL's <code>--selfcheck</code> depends on it</span></td></tr>
+          <tr><td><code>CPPLOCLIB_BUILD_&lt;MODULE&gt;</code></td><td>ON</td><td><span data-lang="zh">逐模块开关（LOG / PROC / CRYPTO / FS / PATCH / WATCH / CFG / THREAD / NET / SECURE / SHELL / CRASH / CORE）</span><span data-lang="en">Per-module switch (LOG / PROC / CRYPTO / FS / PATCH / WATCH / CFG / THREAD / NET / SECURE / SHELL / CRASH / CORE)</span></td></tr>
+          <tr><td><code>CPPLOCLIB_BUILD_DEMOS</code></td><td>ON</td><td><span data-lang="zh">构建各模块 demo</span><span data-lang="en">Build module demos</span></td></tr>
           <tr><td><code>CPPLOCLIB_BUILD_TESTS</code></td><td>OFF</td><td><span data-lang="zh">注册 13 条 ctest 用例</span><span data-lang="en">Register the 13 ctest cases</span></td></tr>
-          <tr><td><code>XGDL_*</code> / <code>XGLOG_BUILD_DEMO</code> 等</td><td><span data-lang="zh">由上层推导</span><span data-lang="en">Inherited</span></td><td><span data-lang="zh">单模块构建时的局部开关</span><span data-lang="en">Local switches when building a module alone</span></td></tr>
+          <tr><td><code>CPPLOCLIB_BUILD_FUZZ</code></td><td>OFF</td><td><span data-lang="zh">编译三个 fuzz 目标（XGCFG 解析、XGNET gzip 解码、XGPATCH 补丁解析）</span><span data-lang="en">Build the three fuzz targets (XGCFG parsing, XGNET gzip decoding, XGPATCH patch parsing)</span></td></tr>
+          <tr><td><code>CPPLOCLIB_BUILD_BENCH</code></td><td>OFF</td><td><span data-lang="zh">编译 <code>xgbench_patch</code> 与 <code>xgbench_watch</code></span><span data-lang="en">Build <code>xgbench_patch</code> and <code>xgbench_watch</code></span></td></tr>
+          <tr><td><code>XGLOG_BUILD_DEMO</code> 等</td><td><span data-lang="zh">由上层推导</span><span data-lang="en">Inherited</span></td><td><span data-lang="zh">单模块构建时的局部开关</span><span data-lang="en">Local switches when building a module alone</span></td></tr>
         </tbody>
       </table>
     </div>
 
     <h2 id="tests"><span data-lang="zh">测试与 CI</span><span data-lang="en">Tests and CI</span></h2>
     <ul>
-      <li data-lang="zh"><code>tests/</code> 下 12 个用例目录，每目录一个 <code>main.cpp</code>，共用 <code>test_util.h</code> 的最简断言。</li>
-      <li data-lang="en">Twelve test directories under <code>tests/</code>, each a single <code>main.cpp</code>, sharing minimal assertions from <code>test_util.h</code>.</li>
-      <li data-lang="zh">第 13 条是 <code>xgdl_demo --selfcheck</code>，以可执行文件自检代替单测，因此需要 <code>CPPLOCLIB_BUILD_DEMOS=ON</code>。</li>
-      <li data-lang="en">The thirteenth is <code>xgdl_demo --selfcheck</code>, using a binary self-check instead of a unit test, so it needs <code>CPPLOCLIB_BUILD_DEMOS=ON</code>.</li>
-      <li data-lang="zh">所有用例不出网：HTTP 相关逻辑通过本地假数据与解析路径覆盖。</li>
-      <li data-lang="en">No case touches the network: HTTP logic is covered through local fixtures and the parsing path.</li>
-      <li data-lang="zh">CI 特意排除 XGDL 与 XGNET：vcpkg 的 curl 导出带 <code>$&lt;LINK_ONLY:…&gt;</code>，在 CMake 4.x 下会破坏 <code>install(EXPORT)</code>，因此在 CI 里只验证其余 11 个模块。</li>
-      <li data-lang="en">CI deliberately excludes XGDL and XGNET: vcpkg's curl export carries <code>$&lt;LINK_ONLY:…&gt;</code>, which breaks <code>install(EXPORT)</code> under CMake 4.x, so only the other eleven modules are verified in CI.</li>
+      <li data-lang="zh"><code>tests/</code> 下 13 个用例目录，每目录一个 <code>main.cpp</code>，共用 <code>test_util.h</code> 的最简断言，一个模块一条。</li>
+      <li data-lang="en">Thirteen test directories under <code>tests/</code>, each a single <code>main.cpp</code> sharing minimal assertions from <code>test_util.h</code> — one per module.</li>
+      <li data-lang="zh">所有用例不出网：网络相关只用 <code>127.0.0.1</code> 上的自建回环服务。</li>
+      <li data-lang="en">No case touches the network: networking is covered against a self-hosted loopback server on <code>127.0.0.1</code>.</li>
+      <li data-lang="zh">CI 打开 <code>CPPLOCLIB_BUILD_FUZZ=ON</code>，用 MSVC 内置变异循环跑一遍 fuzz 冒烟（不走 libFuzzer），并排除 XGNET（<code>CPPLOCLIB_BUILD_NET=OFF</code>）：vcpkg 的 curl 导出带 <code>$&lt;LINK_ONLY:…&gt;</code>，在 CMake 4.x 下会破坏 <code>install(EXPORT)</code>。</li>
+      <li data-lang="en">CI turns on <code>CPPLOCLIB_BUILD_FUZZ=ON</code> and runs a mutation-loop fuzz smoke without libFuzzer, and excludes XGNET (<code>CPPLOCLIB_BUILD_NET=OFF</code>): vcpkg's curl export carries <code>$&lt;LINK_ONLY:…&gt;</code>, which breaks <code>install(EXPORT)</code> under CMake 4.x.</li>
+      <li data-lang="zh">GCC 分支（Ninja + MinGW-w64）实测 14/14 通过（13 条用例 + fuzz 冒烟），XGNET 不参与。</li>
+      <li data-lang="en">The GCC branch (Ninja + MinGW-w64) passes 14/14 (thirteen cases plus the fuzz smoke), with XGNET left out.</li>
     </ul>
 
     <h2 id="limits"><span data-lang="zh">已知边界</span><span data-lang="en">Known limits</span></h2>

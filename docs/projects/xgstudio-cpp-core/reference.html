@@ -40,10 +40,10 @@
       <figure>
         <div class="art">
           <div class="flow">
-            <span class="acc">Add()</span><i>→</i><span>排队</span><i>→</i><span>分块 Range</span><i>→</i><span>校验</span><i>→</i><span class="acc">完成</span>
+            <span class="acc">Make()</span><i>→</i><span>CDC 分块</span><i>→</i><span>COPY / LITERAL</span><i>→</i><span class="acc">Apply 校验</span>
           </div>
         </div>
-        <figcaption><span data-lang="zh">XGDL：任务入队到校验完成的流水线</span><span data-lang="en">XGDL: from enqueue to verified completion</span></figcaption>
+        <figcaption><span data-lang="zh">XGPATCH：从生成补丁到校验落盘</span><span data-lang="en">XGPATCH: from patch generation to verified apply</span></figcaption>
       </figure>
       <figure>
         <div class="art">
@@ -63,47 +63,46 @@
       </figure>
     </div>
 
-    <h2 id="download"><span data-lang="zh">下载：把不确定性收进一个队列</span><span data-lang="en">Download: absorbing uncertainty into one queue</span></h2>
-    <p data-lang="zh">下载是本库中最重的一块。它把「大文件分块、小文件高并发、镜像回退、断点续传、校验重下、进度统计」压进一个管理器，调用方只看到入队、轮询和事件。</p>
-    <p data-lang="en">Download is the heaviest piece here. It folds chunked large files, highly concurrent small files, mirror fallback, resume, verify-and-restart and progress accounting into one manager; callers see only enqueue, poll and events.</p>
+    <h2 id="patch"><span data-lang="zh">差量补丁：只传变了的那部分</span><span data-lang="en">Binary patching: ship only what changed</span></h2>
+    <p data-lang="zh">XGPATCH 不是通用压缩，目标是<strong>更新包</strong>：旧版本还在本地，只要把差异传过去。核心是内容定义分块（CDC）——切点由内容决定，所以在文件中间插入或删除一段，后面的块不会整体错位。</p>
+    <p data-lang="en">XGPATCH is not general-purpose compression; it targets <strong>update packages</strong>, where the old build is already on disk and only the delta travels. The core is content-defined chunking (CDC): cut points depend on content, so inserting or deleting a run in the middle does not shift every later chunk.</p>
 
     <div class="tabs">
-      <input type="radio" name="dl-tab" id="dl-a" checked>
-      <input type="radio" name="dl-tab" id="dl-b">
-      <div class="tab-bar"><label for="dl-a"><span data-lang="zh">调用侧</span><span data-lang="en">Caller side</span></label><label for="dl-b"><span data-lang="zh">精简版</span><span data-lang="en">Minimal</span></label></div>
+      <input type="radio" name="patch-tab" id="pa-a" checked>
+      <input type="radio" name="patch-tab" id="pa-b">
+      <div class="tab-bar"><label for="pa-a"><span data-lang="zh">调用侧</span><span data-lang="en">Caller side</span></label><label for="pa-b"><span data-lang="zh">精简版</span><span data-lang="en">Minimal</span></label></div>
       <div class="tab-panels">
         <div class="tab-panel">
-<pre data-file="xgdl (caller)">xgdl::Manager dl;                       // 线程数、分块大小、重试策略在 Config 里
-dl.Start();
+<pre data-file="xgpatch (caller)">xgpatch::Stats st;
+std::string err;
 
-// expectBytes 传 0 表示大小未知；expectSha1 为空表示不校验
-uint32_t id = dl.Add(url, path, 0, sha1);
+// 发布侧：旧包 + 新包 → 一个 .xgp
+xgpatch::Make(L"D:\\app\\old.dat", L"D:\\app\\new.dat",
+              L"D:\\dl\\app.xgp", {}, &amp;st, progress, &amp;err);
 
-// UI 每 200ms 拉一次快照，内部按调用间隔算速度
-xgdl::Progress p = dl.Snapshot();
-// p.bytesDone / p.bytesTotal / p.bytesPerSec / p.active / p.failed
+// 下载前先读头：新旧大小与 CRC，用来决定值不值得走差量
+xgpatch::Info info;
+xgpatch::Inspect(L"D:\\dl\\app.xgp", info, &amp;err);
 
-xgdl::Event ev;
-while (dl.PollEvent(ev)) {              // 非阻塞，队列空返回 false
-    if (ev.kind == xgdl::EventKind::Failed) Retry(ev.id);
-}
-dl.WaitIdle();                          // 测试与 CLI 用</pre>
+// 客户端：旧包 + 补丁 → 新包（路径可相同，先写临时文件再替换）
+xgpatch::Apply(L"D:\\app\\old.dat", L"D:\\dl\\app.xgp",
+               L"D:\\app\\app.dat", {}, &amp;st, progress, &amp;err);</pre>
         </div>
         <div class="tab-panel">
-<pre data-file="scheduler (simplified)">if (task.size &lt; largeThreshold) {       // 小文件：整文件一条连接
-    fetchWhole(task);
-} else {                                 // 大文件：按 chunkSize 切 Range
-    for (auto chunk : Split(task, cfg.chunkSize)) {
-        queue(chunk, /*retry=*/cfg.maxRetries);
-    }
-}
-// 每个失败任务先换镜像再重试；校验不过则删文件、整任务重下</pre>
+<pre data-file="make (simplified)">index = HashIndex(old, /*min*/16&lt;&lt;10, /*avg*/64&lt;&lt;10, /*max*/256&lt;&lt;10);
+
+for (auto block : ChunkByGearHash(new)) {        // hash &amp; (avg-1) == 0 时切一刀
+    if (auto hit = index.Find(block); hit &amp;&amp; BytesEqual(old, hit, block))
+        ops.push_back(Copy(hit.offset, block.size));
+    else
+        literals.Append(block);                  // 攒满 4 MB 落一条 LITERAL
+}</pre>
         </div>
       </div>
     </div>
 
-    <p data-lang="zh">关键设计：接收缓冲是每任务一条环形缓冲，写满就暂停对应连接，避免慢磁盘把整个网络层拖死；分块与校验都在工作线程里完成，UI 线程只读快照。</p>
-    <p data-lang="en">Key design point: each task has a ring buffer; when it fills, that connection is paused so a slow disk cannot stall the whole network layer. Chunking and verification happen on worker threads, and the UI thread only reads snapshots.</p>
+    <p data-lang="zh">关键设计：常驻内存只有块索引（每块几十字节）与 4 MB 字面量缓冲，不整文件读入；落盘走 <code>.xgp.tmp</code> + <code>MoveFileEx</code>，失败不留半个文件。补丁并不一定更小——新旧完全无关时补丁约等于新文件，是否走差量由调用方按 <code>Inspect</code> 的数字判断。</p>
+    <p data-lang="en">Key design point: resident memory is only the block index (a few dozen bytes per block) plus a 4 MB literal buffer, with no whole-file reads; writing goes through <code>.xgp.tmp</code> and <code>MoveFileEx</code>, so a failure never leaves half a file. A patch is not always smaller — for unrelated builds it approaches the new file size, so the caller decides using the numbers from <code>Inspect</code>.</p>
 
     <h2 id="log"><span data-lang="zh">日志：满了就丢，但要记账</span><span data-lang="en">Logging: drop on overflow, but keep count</span></h2>
     <p data-lang="zh">日志写线程不应该被 UI 拖慢，也不应该反过来阻塞业务。这里的策略是固定内存的环形队列：队列满时直接丢弃并累加计数，通过 <code>Dropped()</code> 暴露，而不是等待。</p>
@@ -156,16 +155,28 @@ MoveFileEx(tmp, path, MOVEFILE_REPLACE_EXISTING);  // 再原子替换
     <p data-lang="zh"><code>Binder</code> 把结构体字段与点路径双向绑定：读取时从配置拉值到字段，写回时从字段推到配置，避免每个设置项都手写两行转换。</p>
     <p data-lang="en"><code>Binder</code> binds struct fields to dot paths in both directions: fields are pulled from config on load and pushed back on save, so no setting needs hand-written conversion code.</p>
 
-    <h2 id="zip"><span data-lang="zh">压缩：先防守，再解压</span><span data-lang="en">Archives: defend, then extract</span></h2>
-    <p data-lang="zh">zip 解包默认不可信：条目名可能带 <code>..\</code> 跳出目标目录。这里在写盘前做路径规范化与穿越拒绝，并对每个条目校验 CRC 与长度。</p>
-    <p data-lang="en">A zip archive is untrusted by default: entry names may contain <code>..\</code> to escape the target directory. Paths are normalised and traversal rejected before writing, and each entry's CRC and size are verified.</p>
+    <h2 id="watch"><span data-lang="zh">目录监控：一条线程，一个有界队列</span><span data-lang="en">Directory watching: one thread, one bounded queue</span></h2>
+    <p data-lang="zh">XGWATCH 在 <code>ReadDirectoryChangesW</code> 上包一层：一条后台线程负责收事件，有界队列负责削峰，调用方按帧或按 200ms 轮询。队列满时丢<strong>新的</strong>并计数，不阻塞系统回调——和 XGLOG 是同一套口径。</p>
+    <p data-lang="en">XGWATCH wraps <code>ReadDirectoryChangesW</code>: one background thread collects events and a bounded queue absorbs bursts, polled per frame or every 200 ms. When the queue is full, the <strong>new</strong> event is dropped and counted instead of blocking the system callback — the same policy as XGLOG.</p>
 
-<pre data-file="extract (simplified)">for (const Entry&amp; e : archive.Entries()) {
-    std::wstring out = Join(dest, e.name);
-    if (!IsInside(dest, out)) { err = "path traversal"; return false; }
-    if (!ExtractOne(e, out)) return false;     // inflate → CRC + size 校验
-}
-// 写入端：数据先写 .tmp，全部成功后再重命名提交</pre>
+<pre data-file="xgwatch (caller)">xgwatch::Watcher w;
+xgwatch::Options opt;
+opt.recursive = true;
+opt.filter    = L"*.json";               // 含 * / ? 按文件名；否则按相对路径前缀
+std::string err;
+if (!w.Start(L"D:\\game\\config", opt, &amp;err)) return;
+
+xgwatch::Event ev;
+while (running) {
+    while (w.Poll(ev, 0)) {              // 非阻塞；Stop 后仍会把剩余事件吐完
+        if (ev.action == xgwatch::Action::Renamed) Reload(ev.path, ev.oldPath);
+        else                                       Reload(ev.path);
+    }
+    Sleep(200);
+}</pre>
+
+    <p data-lang="zh">重命名会在内部把一对 OLD / NEW 合成一条带 <code>oldPath</code> 的事件；内核缓冲溢出单独走 <code>Overflows()</code> 计数（Windows 随后会重发整批）。防抖<strong>不做</strong>：编辑器保存一次可能连来几条 <code>Modified</code>，合并窗口交给调用方按时间窗处理。</p>
+    <p data-lang="en">Renames are merged internally: an OLD/NEW pair becomes one event carrying <code>oldPath</code>. Kernel buffer overflows increment their own <code>Overflows()</code> counter (Windows then resends the batch). Debouncing is deliberately <strong>not</strong> built in: one editor save can emit several <code>Modified</code> events, and windowing that belongs to the caller.</p>
 
     <h2 id="tradeoffs"><span data-lang="zh">取舍</span><span data-lang="en">Trade-offs</span></h2>
     <div class="table-wrap">

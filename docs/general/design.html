@@ -124,8 +124,8 @@
 
     <h2 id="constraints"><span data-lang="zh">实现约束</span><span data-lang="en">Implementation constraints</span></h2>
     <ul>
-      <li data-lang="zh"><strong>只用 Direct2D 1.0：</strong>不依赖 <code>ID2D1Effect</code>、D3D11 设备、Acrylic / Mica；无障碍环境下可回退 WARP 软渲染。</li>
-      <li data-lang="en"><strong>Direct2D 1.0 only:</strong> no <code>ID2D1Effect</code>, D3D11 device, Acrylic or Mica; WARP software rendering is the fallback.</li>
+      <li data-lang="zh"><strong>图形栈：</strong>Direct2D 1.1 + D3D11，绘制入口是 <code>ID2D1DeviceContext</code>，内容画在跨帧离屏层上再整层贴到 Flip 交换链；硬件失败回退 WARP。仍不引入 <code>ID2D1Effect</code>、Acrylic / Mica。</li>
+      <li data-lang="en"><strong>Graphics stack:</strong> Direct2D 1.1 + D3D11 — painting goes through an <code>ID2D1DeviceContext</code> into a cross-frame off-screen layer that is blitted whole onto a flip swap chain, with WARP fallback. <code>ID2D1Effect</code>, Acrylic and Mica are still out.</li>
       <li data-lang="zh"><strong>阴影：</strong>4 层缩放的圆角位图叠加，带尺寸取整与最多 64 张的缓存；不是实时高斯模糊。</li>
       <li data-lang="en"><strong>Shadows:</strong> four scaled rounded-rect bitmaps with size rounding and a 64-entry cache; not a real-time Gaussian blur.</li>
       <li data-lang="zh"><strong>输入法：</strong>文本框必须处理组合串与候选窗定位，组合串在控件内带下划线渲染，光标随组合推进。</li>

@@ -27,28 +27,29 @@
     </p>
 
     <h1><span data-lang="zh">项目说明</span><span data-lang="en">Project Overview</span></h1>
-    <p class="sub" data-lang="zh">XGstudio 的 C++ 公共组件聚合库，13 个模块各自独立，版本 1.0.0，Apache-2.0 许可。</p>
-    <p class="sub" data-lang="en">XGstudio's aggregate of C++ component libraries — 13 independent modules, version 1.0.0, Apache-2.0.</p>
+    <p class="sub" data-lang="zh">XGstudio 的 C++ 公共组件聚合库，13 个模块各自独立，版本 1.0.0 Beta，Apache-2.0 许可。</p>
+    <p class="sub" data-lang="en">XGstudio's aggregate of C++ component libraries — 13 independent modules, version 1.0.0 Beta, Apache-2.0.</p>
     <div class="doc-meta">
       <span class="chip">C++17</span>
       <span class="chip">CMake</span>
       <span class="chip">MSVC / x64</span>
+      <span class="chip">MinGW-w64 可选</span>
       <span class="chip">vcpkg</span>
-      <span class="chip">v1.0.0</span>
+      <span class="chip">v1.0.0 Beta</span>
       <span class="chip">Apache-2.0</span>
     </div>
 
     <h2 id="what"><span data-lang="zh">这是什么</span><span data-lang="en">What it is</span></h2>
     <p data-lang="zh">
-      这是一组面向 Windows 桌面程序的<strong>基础能力库</strong>：下载、日志、子进程、摘要、压缩、文件系统、配置、线程、
+      这是一组面向 Windows 桌面程序的<strong>基础能力库</strong>：日志、子进程、摘要、差量补丁、目录监控、文件系统、配置、线程、
       HTTP、编解码与密钥、桌面壳集成、崩溃转储，外加一个把它们收拢到一起的聚合头。
       每个模块都能单独拿走、单独构建，模块之间互不依赖。
     </p>
     <p data-lang="en">
-      A set of <strong>foundational libraries</strong> for Windows desktop applications: download, logging,
-      subprocesses, digests, archives, filesystem, configuration, threading, HTTP, encoding and key material,
-      shell integration and crash dumps — plus an aggregate header tying them together. Each module can be taken
-      and built on its own; modules do not depend on one another.
+      A set of <strong>foundational libraries</strong> for Windows desktop applications: logging, subprocesses,
+      digests, binary patching, directory watching, filesystem, configuration, threading, HTTP, encoding and
+      key material, shell integration and crash dumps — plus an aggregate header tying them together. Each module
+      can be taken and built on its own; modules do not depend on one another.
     </p>
     <p data-lang="zh">
       库最初为 Void Craft Launcher 提供地基，但设计上不绑定任何产品：没有 UI、没有全局单例约定，
@@ -65,7 +66,7 @@
       <table>
         <thead><tr><th><span data-lang="zh">方面</span><span data-lang="en">Aspect</span></th><th><span data-lang="zh">选型</span><span data-lang="en">Choice</span></th><th><span data-lang="zh">说明</span><span data-lang="en">Notes</span></th></tr></thead>
         <tbody>
-          <tr><td><span data-lang="zh">语言</span><span data-lang="en">Language</span></td><td>C++17</td><td><span data-lang="zh">MSVC，源文件 UTF-8 with BOM</span><span data-lang="en">MSVC, UTF-8 with BOM sources</span></td></tr>
+          <tr><td><span data-lang="zh">语言</span><span data-lang="en">Language</span></td><td>C++17</td><td><span data-lang="zh">MSVC 为默认工具链，MinGW-w64 GCC 可选；源文件 UTF-8 with BOM</span><span data-lang="en">MSVC is the default toolchain, MinGW-w64 GCC optional; UTF-8 with BOM sources</span></td></tr>
           <tr><td><span data-lang="zh">构建</span><span data-lang="en">Build</span></td><td>CMake</td><td><span data-lang="zh">每个模块独立目标，带 <code>find_package</code> 导出</span><span data-lang="en">One target per module with <code>find_package</code> exports</span></td></tr>
           <tr><td><span data-lang="zh">依赖</span><span data-lang="en">Dependencies</span></td><td>vcpkg</td><td><span data-lang="zh">静态三元组；libcurl 走 Schannel，不引入 OpenSSL</span><span data-lang="en">Static triplet; libcurl over Schannel, no OpenSSL</span></td></tr>
           <tr><td><span data-lang="zh">加密</span><span data-lang="en">Crypto</span></td><td>Windows CNG</td><td><span data-lang="zh">摘要、HMAC、AES-GCM、PBKDF2 全部系统实现</span><span data-lang="en">Digests, HMAC, AES-GCM and PBKDF2 all via CNG</span></td></tr>
@@ -77,31 +78,35 @@
 
     <h2 id="modules"><span data-lang="zh">模块构成</span><span data-lang="en">What it contains</span></h2>
     <div class="matrix">
-      <div class="cell"><b>XGDL</b><span data-lang="zh">多路复用下载：分块、镜像、续传、校验</span><span data-lang="en">Multiplexed download: chunks, mirrors, resume, verification</span></div>
       <div class="cell"><b>XGLOG</b><span data-lang="zh">异步日志：环形队列、轮转、UI 拉取</span><span data-lang="en">Async logging: ring queue, rotation, UI polling</span></div>
       <div class="cell"><b>XGPROC</b><span data-lang="zh">子进程：进程树、按行输出、超时</span><span data-lang="en">Subprocesses: process trees, line output, timeouts</span></div>
       <div class="cell"><b>XGCRYPTO</b><span data-lang="zh">摘要：MD5 / SHA1 / SHA2、文件哈希</span><span data-lang="en">Digests: MD5 / SHA1 / SHA2 and file hashing</span></div>
-      <div class="cell"><b>XGSECURE</b><span data-lang="zh">Base64、随机数、HMAC、AES-GCM、PBKDF2</span><span data-lang="en">Base64, randomness, HMAC, AES-GCM, PBKDF2</span></div>
-      <div class="cell"><b>XGZIP</b><span data-lang="zh">zip 读解写：ZIP64、inflate、路径防护</span><span data-lang="en">Zip read/extract/write: ZIP64, inflate, path protection</span></div>
       <div class="cell"><b>XGFS</b><span data-lang="zh">路径处理、原子写、递归遍历、复制删除</span><span data-lang="en">Path handling, atomic writes, traversal, copy/delete</span></div>
-      <div class="cell"><b>XGCFG</b><span data-lang="zh">JSON 配置：宽松解析、点路径、原子保存</span><span data-lang="en">JSON config: lenient parse, dot paths, atomic save</span></div>
+      <div class="cell"><b>XGPATCH</b><span data-lang="zh">二进制差量：CDC 分块、COPY / LITERAL、原子落盘</span><span data-lang="en">Binary patching: CDC chunks, COPY / LITERAL, atomic apply</span></div>
+      <div class="cell"><b>XGWATCH</b><span data-lang="zh">目录监控：递归、通配过滤、重命名合并</span><span data-lang="en">Directory watch: recursive, wildcard filters, rename merging</span></div>
+      <div class="cell"><b>XGCFG</b><span data-lang="zh">JSON 配置：宽松解析、点路径、原子保存、Binder 绑定</span><span data-lang="en">JSON config: lenient parse, dot paths, atomic save, binder</span></div>
       <div class="cell"><b>XGTHREAD</b><span data-lang="zh">线程池与主线程调度队列</span><span data-lang="en">Thread pool and main-thread dispatch queue</span></div>
       <div class="cell"><b>XGNET</b><span data-lang="zh">同步 HTTP：连接复用、代理、gzip、cookie</span><span data-lang="en">Sync HTTP: connection reuse, proxies, gzip, cookies</span></div>
+      <div class="cell"><b>XGSECURE</b><span data-lang="zh">Base64、随机数、HMAC、AES-GCM、PBKDF2</span><span data-lang="en">Base64, randomness, HMAC, AES-GCM, PBKDF2</span></div>
       <div class="cell"><b>XGSHELL</b><span data-lang="zh">单实例、协议关联、托盘、自启、提权</span><span data-lang="en">Single instance, protocols, tray, autostart, elevation</span></div>
       <div class="cell"><b>XGCRASH</b><span data-lang="zh">崩溃转储：SEH / terminate / VEH</span><span data-lang="en">Crash dumps: SEH / terminate / VEH</span></div>
       <div class="cell"><b>XGCORE</b><span data-lang="zh">聚合头、版本与模块清单</span><span data-lang="en">Aggregate header, version and module list</span></div>
+    </div>
+    <div class="note">
+      <p data-lang="zh">较 0.9 相比，<code>XGDL</code>（下载）与 <code>XGZIP</code>（zip）已停止维护并从仓库移除：前者建议改用 Zoe 或 aria2，后者交给 zlib 即可。腾出的位置由 <code>XGPATCH</code> 与 <code>XGWATCH</code> 补上，所以模块总数仍是 13。</p>
+      <p data-lang="en">Compared with 0.9, <code>XGDL</code> (downloads) and <code>XGZIP</code> (zip) are retired and removed from the repository — use Zoe or aria2 for downloads, and zlib for zip. <code>XGPATCH</code> and <code>XGWATCH</code> take their place, so the module count stays at thirteen.</p>
     </div>
 
     <h2 id="interface"><span data-lang="zh">接口形态</span><span data-lang="en">Interface shape</span></h2>
     <p data-lang="zh">这个项目没有界面。它对使用者的呈现方式是一套统一的 C++ 约定：</p>
     <p data-lang="en">This project has no user interface. What it presents to consumers is a consistent set of C++ conventions:</p>
     <ul>
-      <li data-lang="zh"><strong>命名空间隔离：</strong>每个模块一个命名空间（<code>xgdl</code>、<code>xglog</code>、<code>xgcfg</code> …），互不污染。</li>
-      <li data-lang="en"><strong>Namespaced:</strong> one namespace per module (<code>xgdl</code>, <code>xglog</code>, <code>xgcfg</code> …), with no cross-contamination.</li>
+      <li data-lang="zh"><strong>命名空间隔离：</strong>每个模块一个命名空间（<code>xgpatch</code>、<code>xglog</code>、<code>xgcfg</code> …），互不污染。</li>
+      <li data-lang="en"><strong>Namespaced:</strong> one namespace per module (<code>xgpatch</code>, <code>xglog</code>, <code>xgcfg</code> …), with no cross-contamination.</li>
       <li data-lang="zh"><strong>失败用返回值：</strong>接口以 <code>bool</code> 加错误字符串返回，不靠异常穿越模块边界。</li>
       <li data-lang="en"><strong>Failures by return value:</strong> APIs return <code>bool</code> with an error string; exceptions never cross module boundaries.</li>
-      <li data-lang="zh"><strong>不回调，靠轮询：</strong>下载、日志、子进程、启动事件都由调用方按帧或按间隔取走，UI 不需要处理跨线程回调。</li>
-      <li data-lang="en"><strong>Polling over callbacks:</strong> download, log, subprocess and launch events are pulled by the caller per frame or interval, so the UI never handles cross-thread callbacks.</li>
+      <li data-lang="zh"><strong>不回调，靠轮询：</strong>日志、子进程、目录监控、补丁进度都由调用方按帧或按间隔取走，UI 不需要处理跨线程回调。</li>
+      <li data-lang="en"><strong>Polling over callbacks:</strong> log, subprocess, directory-watch and patch progress are pulled by the caller per frame or interval, so the UI never handles cross-thread callbacks.</li>
       <li data-lang="zh"><strong>路径统一 UTF-8：</strong>对外文件路径参数使用 UTF-8 字符串，只在 Win32 边界转宽字符。</li>
       <li data-lang="en"><strong>UTF-8 paths:</strong> file path parameters are UTF-8 strings, converted to wide characters only at Win32 boundaries.</li>
     </ul>

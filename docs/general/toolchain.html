@@ -123,8 +123,8 @@
         </tbody>
       </table>
     </div>
-    <p data-lang="zh">1703 的下限来自 Per-Monitor V2 DPI（<code>DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2</code>），不是图形栈；Direct2D 1.0 本身在 Win7 + Platform Update 上也能跑，但 Win7 / 8 / 8.1 不在支持范围内。</p>
-    <p data-lang="en">The 1703 floor comes from Per-Monitor V2 DPI (<code>DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2</code>), not the graphics stack; Direct2D 1.0 also runs on Windows 7 with the Platform Update, but 7/8/8.1 are out of scope.</p>
+    <p data-lang="zh">1703 的下限来自 Per-Monitor V2 DPI（<code>DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2</code>），不是图形栈；Direct2D 1.1 与 D3D11 本身在 Win7 + Platform Update 上就能用，但 Win7 / 8 / 8.1 不在支持范围内。</p>
+    <p data-lang="en">The 1703 floor comes from Per-Monitor V2 DPI (<code>DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2</code>), not the graphics stack; Direct2D 1.1 and D3D11 themselves work on Windows 7 with the Platform Update, but 7/8/8.1 are out of scope.</p>
 
     <h3 id="cpp-build"><span data-lang="zh">构建命令</span><span data-lang="en">Build command</span></h3>
     <p data-lang="zh">统一用 CMake 生成 Visual Studio 工程，顶层通过 <code>add_subdirectory</code> 引入 VCUI / cpploclib：</p>
@@ -140,12 +140,12 @@ cmake --build .build --config Release</pre>
 
     <h3 id="cpp-deps"><span data-lang="zh">依赖来源</span><span data-lang="en">Dependency sources</span></h3>
     <ul>
-      <li data-lang="zh"><strong>VCUI：</strong>无第三方依赖，只链接系统库 <code>d2d1 dwrite dwmapi uxtheme user32 gdi32 ole32 imm32</code>，由 <code>VCUI::vcui</code> 自动传递。</li>
-      <li data-lang="en"><strong>VCUI:</strong> no third-party dependencies; it links only system libraries (<code>d2d1 dwrite dwmapi uxtheme user32 gdi32 ole32 imm32</code>), propagated by <code>VCUI::vcui</code>.</li>
-      <li data-lang="zh"><strong>cpploclib：</strong>静态依赖由 vcpkg 提供；XGDL 需要的静态 libcurl 必须启用 <code>schannel</code>，不需要 OpenSSL / nghttp2 / zlib。</li>
-      <li data-lang="en"><strong>cpploclib:</strong> static dependencies come from vcpkg; XGDL's static libcurl must use <code>schannel</code>, without OpenSSL, nghttp2 or zlib.</li>
-      <li data-lang="zh"><strong>VCL：</strong>依赖以源码副本内置在 <code>third_party/</code>，不用 submodule 或 <code>find_package</code>；顶层自带 <code>vcpkg.json</code>（至少 <code>curl</code>）。</li>
-      <li data-lang="en"><strong>VCL:</strong> dependencies are vendored under <code>third_party/</code> rather than fetched via submodules or <code>find_package</code>; the top level keeps its own <code>vcpkg.json</code> (at least <code>curl</code>).</li>
+      <li data-lang="zh"><strong>VCUI：</strong>无第三方依赖，只链接系统库 <code>d2d1 d3d11 dxgi dxguid dwrite dwmapi uxtheme user32 gdi32 ole32 imm32 windowscodecs</code>，由 <code>VCUI::vcui</code> 自动传递。</li>
+      <li data-lang="en"><strong>VCUI:</strong> no third-party dependencies; it links only system libraries (<code>d2d1 d3d11 dxgi dxguid dwrite dwmapi uxtheme user32 gdi32 ole32 imm32 windowscodecs</code>), propagated by <code>VCUI::vcui</code>.</li>
+      <li data-lang="zh"><strong>cpploclib：</strong>静态依赖由 vcpkg 提供；XGNET 需要的静态 libcurl 必须启用 <code>schannel</code>，不需要 OpenSSL / nghttp2 / zlib。默认工具链是 MSVC，另支持可选的 MinGW-w64 GCC 分支（<code>-municode</code>、可执行文件 <code>-static</code>，XGNET 仍只走 MSVC）。</li>
+      <li data-lang="en"><strong>cpploclib:</strong> static dependencies come from vcpkg; XGNET's static libcurl must use <code>schannel</code>, without OpenSSL, nghttp2 or zlib. MSVC is the default toolchain, with an optional MinGW-w64 GCC branch (<code>-municode</code>, <code>-static</code> for executables; XGNET stays MSVC-only).</li>
+      <li data-lang="zh"><strong>VCL：</strong>依赖全部以源码副本内置在 <code>third_party/</code>（VCUI、cpploclib、Zoe、libwebp、md4c），Lighty 以预编译静态库参与链接；不用 submodule 或 <code>find_package</code>，也不再需要顶层 <code>vcpkg.json</code>。</li>
+      <li data-lang="en"><strong>VCL:</strong> every dependency is vendored as source under <code>third_party/</code> (VCUI, cpploclib, Zoe, libwebp, md4c) and Lighty is linked as a prebuilt static library; no submodules or <code>find_package</code>, and no top-level <code>vcpkg.json</code> any more.</li>
     </ul>
 
     <h3 id="cpp-conventions"><span data-lang="zh">源码与运行时约定</span><span data-lang="en">Source and runtime conventions</span></h3>
@@ -165,8 +165,8 @@ cmake --build .build --config Release</pre>
     </div>
 
     <h3 id="cpp-ci"><span data-lang="zh">持续集成</span><span data-lang="en">Continuous integration</span></h3>
-    <p data-lang="zh">cpploclib 的 CI 在 <code>windows-latest</code> 上执行 configure → build → <code>ctest</code>，约 50 秒，全部用例不出网。CI 刻意排除 XGDL 与 XGNET：两者都需要静态 libcurl，而 vcpkg 的 curl 包在接口里带 <code>$&lt;LINK_ONLY:...&gt;</code>，会让 <code>install(EXPORT)</code> 在 CMake 4.x 下报非法上下文。</p>
-    <p data-lang="en">cpploclib's CI runs configure → build → <code>ctest</code> on <code>windows-latest</code> in about 50 seconds, with no network access in any case. XGDL and XGNET are excluded on purpose: both need static libcurl, and vcpkg's curl package exposes <code>$&lt;LINK_ONLY:...&gt;</code>, which makes <code>install(EXPORT)</code> fail as an invalid context under CMake 4.x.</p>
+    <p data-lang="zh">cpploclib 的 CI 在 <code>windows-latest</code> 上执行 configure → build → <code>ctest</code>，全部用例不出网，并额外打开 <code>CPPLOCLIB_BUILD_FUZZ=ON</code> 跑一遍变异冒烟。CI 刻意排除 XGNET（<code>CPPLOCLIB_BUILD_NET=OFF</code>）：它需要静态 libcurl，而 vcpkg 的 curl 包在接口里带 <code>$&lt;LINK_ONLY:...&gt;</code>，会让 <code>install(EXPORT)</code> 在 CMake 4.x 下报非法上下文。</p>
+    <p data-lang="en">cpploclib's CI runs configure → build → <code>ctest</code> on <code>windows-latest</code> with no network access, plus a mutation smoke run enabled by <code>CPPLOCLIB_BUILD_FUZZ=ON</code>. XGNET is excluded on purpose (<code>CPPLOCLIB_BUILD_NET=OFF</code>): it needs static libcurl, and vcpkg's curl package exposes <code>$&lt;LINK_ONLY:...&gt;</code>, which makes <code>install(EXPORT)</code> fail as an invalid context under CMake 4.x.</p>
 
     <h2 id="dotnet"><span data-lang="zh">.NET：8 / 9 / 10</span><span data-lang="en">.NET: 8 / 9 / 10</span></h2>
     <p data-lang="zh">托管桌面与内部工具使用 C#。三个 SDK 并行安装，按项目目标框架选择：8 与 10 为 LTS，9 为标准支持版本。</p>
