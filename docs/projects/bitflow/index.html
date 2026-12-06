@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="BitFlow · 说明" data-en="BitFlow · Overview">BitFlow · 说明</title>
+<meta name="description" content="BitFlow 项目说明：WebView2 前端 + C++17 宿主的多引擎下载器。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>BitFlow</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">说明</span><span data-lang="en">Overview</span>
+    </p>
+
+    <h1><span data-lang="zh">项目说明</span><span data-lang="en">Project Overview</span></h1>
+    <p class="sub" data-lang="zh">BitFlow 是 C++17 + WebView2 的下载器：aria2 与内置 XGDL 双引擎，hash 校验、zip 解压、内置终端都复用 XGStudio-cpp-Core。</p>
+    <p class="sub" data-lang="en">BitFlow is a C++17 + WebView2 downloader with two engines (aria2 and the built-in XGDL); hashing, zip extraction and the built-in terminal all reuse XGStudio-cpp-Core.</p>
+    <div class="doc-meta"><span class="chip">C++17</span><span class="chip">WebView2</span><span class="chip">VanillaJS</span><span class="chip">aria2</span><span class="chip">XGDL</span><span class="chip">GPL-3.0-or-later</span></div>
+
+    <h2 id="what"><span data-lang="zh">这是什么</span><span data-lang="en">What it is</span></h2>
+    <p data-lang="zh">BitFlow 是 XG STUDIO 出品的下载器：前端是 WebView2 承载的原生 VanillaJS 页面，后端是 C++17 宿主进程，下载引擎默认接 aria2（子进程 + JSON-RPC），也能切回内置的 XGDL（libcurl 多路复用 + 分块 Range）。</p>
+    <p data-lang="en">BitFlow is XG STUDIO’s downloader: a VanillaJS page hosted in WebView2 on top of a C++17 host process. The download engine defaults to aria2 (child process plus JSON-RPC) and can switch back to the built-in XGDL (libcurl multiplexing with chunked ranges).</p>
+    <p data-lang="zh">除下载之外，它复用 XGStudio-cpp-Core 的 cfg / crypto / fs / log / net / proc / secure / zip 模块，把校验、解压、日志、测速、文件操作都做进同一个 exe；页面资源以 RCDATA 嵌进可执行文件，没有外部资源目录，也不起本地 HTTP 服务。</p>
+    <p data-lang="en">Beyond downloading it reuses XGStudio-cpp-Core modules — cfg / crypto / fs / log / net / proc / secure / zip — for hashing, extraction, logging, probing and file operations, all inside one exe. Web assets are embedded as RCDATA: no asset folder, no local HTTP server.</p>
+    <h2 id="features"><span data-lang="zh">功能</span><span data-lang="en">Features</span></h2>
+    <ul>
+    <li data-lang="zh">多线程下载、分块 Range 续传、镜像回退、入队摘要预校验。</li>
+        <li data-lang="en">Multi-threaded downloads, chunked range resume, mirror fallback, digest pre-check on enqueue.</li>
+    <li data-lang="zh">完成后自动计算 SHA-256（<code>xgcrypto</code>），行内显示 hash chip，点开即完整值。</li>
+        <li data-lang="en">SHA-256 computed on completion (<code>xgcrypto</code>) with an inline hash chip that expands to the full value.</li>
+    <li data-lang="zh"><code>.zip</code> 完成后可自动解压到同名目录，也可手动触发（<code>xgzip</code>）。</li>
+        <li data-lang="en">.zip files auto-extract to a sibling folder, or on demand (<code>xgzip</code>).</li>
+    <li data-lang="zh">设置写入 <code>settings.json</code>（<code>xgcfg</code> 点路径 + 原子写）。</li>
+        <li data-lang="en">Settings persist to <code>settings.json</code> via <code>xgcfg</code> dot paths and atomic writes.</li>
+    <li data-lang="zh">内置终端：一个真能跑命令的输入行，直接调 core 模块。</li>
+        <li data-lang="en">A built-in terminal whose input line really executes commands against the core modules.</li>
+    <li data-lang="zh">网络测速（<code>xgnet</code>）：状态码、耗时、吞吐，超时按已收字节估算。</li>
+        <li data-lang="en">Network probe (<code>xgnet</code>): status, latency, throughput, with a partial estimate on timeout.</li>
+    <li data-lang="zh">打开文件夹、定位文件走 <code>xgproc</code>，目录创建走 <code>xgfs</code>，安装 ID 由 <code>xgsecure</code> 生成。</li>
+        <li data-lang="en">Reveal and locate use <code>xgproc</code>, directory creation <code>xgfs</code>, and the install id comes from <code>xgsecure</code>.</li>
+    </ul>
+    <h2 id="stack"><span data-lang="zh">技术栈</span><span data-lang="en">Technology stack</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr>
+    <th><span data-lang="zh">方面</span><span data-lang="en">Aspect</span></th>
+    <th><span data-lang="zh">选型</span><span data-lang="en">Choice</span></th>
+    <th><span data-lang="zh">说明</span><span data-lang="en">Notes</span></th>
+    </tr></thead>
+    <tbody>
+    <tr><td><span data-lang="zh">后端</span><span data-lang="en">Back end</span></td><td>C++17 宿主</td><td><span data-lang="zh">Win32 窗口 + WebView2 宿主 + 资源服务</span><span data-lang="en">Win32 window, WebView2 host, resource serving</span></td></tr>
+    <tr><td><span data-lang="zh">前端</span><span data-lang="en">Front end</span></td><td>VanillaJS</td><td><span data-lang="zh">无构建链，Fluent 2 令牌</span><span data-lang="en">No build step, Fluent 2 tokens</span></td></tr>
+    <tr><td><span data-lang="zh">渲染</span><span data-lang="en">Rendering</span></td><td>WebView2</td><td><span data-lang="zh">WebView2LoaderStatic，无额外 DLL</span><span data-lang="en">WebView2LoaderStatic, no extra DLL</span></td></tr>
+    <tr><td><span data-lang="zh">引擎</span><span data-lang="en">Engine</span></td><td>aria2（默认）/ XGDL</td><td><span data-lang="zh">aria2c 子进程 + JSON-RPC；XGDL 为内置回退</span><span data-lang="en">aria2c child process with JSON-RPC; XGDL as built-in fallback</span></td></tr>
+    <tr><td><span data-lang="zh">公共库</span><span data-lang="en">Shared libs</span></td><td>XGStudio-cpp-Core 子集</td><td>cfg crypto fs log net proc secure zip</td></tr>
+    <tr><td><span data-lang="zh">构建</span><span data-lang="en">Build</span></td><td>CMake ≥ 3.20 + VS 2022</td><td></td></tr>
+    <tr><td><span data-lang="zh">许可</span><span data-lang="en">License</span></td><td>GPL-3.0-or-later</td><td><span data-lang="zh">vendored 库各自保留原许可</span><span data-lang="en">Vendored libraries keep their own licences</span></td></tr>
+    </tbody></table></div>
+    <h2 id="interface"><span data-lang="zh">界面</span><span data-lang="en">Interface</span></h2>
+    <p data-lang="zh">左侧固定导航：全部任务、下载中、已完成、失败 / 取消、运行日志、设置；右下角是常驻的引擎状态灯与版本号，左下角显示当前引擎（<code>aria2</code> / <code>XGDL</code>）。任务行里同时给出文件名、来源、hash、目标路径、速度、进度条与状态标签。</p>
+    <p data-lang="en">A fixed left rail: all tasks, downloading, completed, failed/cancelled, run log, settings. The bottom right carries the engine indicator and version, the bottom left the active engine (<code>aria2</code> or <code>XGDL</code>). Each row shows name, source, hash, target path, speed, progress bar and state chip.</p>
+    <div class="shots">
+      <figure>
+        <a href="../../assets/img/bitflow-tasks.png" target="_blank" rel="noopener"><img src="../../assets/img/bitflow-tasks.png" alt="BitFlow task list" loading="lazy"></a>
+        <figcaption><span data-lang="zh">任务页：hash chip、进度条、状态与行内操作</span><span data-lang="en">Task list: hash chip, progress, state and inline actions</span></figcaption>
+      </figure>
+      <figure>
+        <a href="../../assets/img/bitflow-term.png" target="_blank" rel="noopener"><img src="../../assets/img/bitflow-term.png" alt="BitFlow terminal" loading="lazy"></a>
+        <figcaption><span data-lang="zh">内置终端：命令输出与日志流在同一视图</span><span data-lang="en">Built-in terminal: command output and log stream in one view</span></figcaption>
+      </figure>
+    </div>
+    <div class="shots">
+      <figure>
+        <a href="../../assets/img/bitflow-settings.png" target="_blank" rel="noopener"><img src="../../assets/img/bitflow-settings.png" alt="BitFlow settings" loading="lazy"></a>
+        <figcaption><span data-lang="zh">设置页：目录、引擎、线程 / 连接数、限速、日志级别、自动解压、测速地址</span><span data-lang="en">Settings: directory, engine, threads/connections, rate limit, log level, auto-extract, probe URL</span></figcaption>
+      </figure>
+    </div>
+    <p data-lang="zh">深浅色跟随系统：宿主监听 <code>WM_SETTINGCHANGE</code> 的 <code>ImmersiveColorSet</code>，重设 DWM 属性后再把 <code>{type:"theme"}</code> 推给页面，避免加载瞬间闪白。</p>
+    <p data-lang="en">Light/dark follows the system: the host listens for <code>WM_SETTINGCHANGE</code> with <code>ImmersiveColorSet</code>, resets the DWM attributes, then pushes <code>{type:"theme"}</code> to the page so there is no white flash on load.</p>
+    <h2 id="engines"><span data-lang="zh">两个引擎</span><span data-lang="en">Two engines</span></h2>
+    <p data-lang="zh">默认走 aria2：宿主在后台拉起 <code>aria2c --enable-rpc</code>，只监听 <code>127.0.0.1:16800</code>，用 <code>CREATE_NO_WINDOW</code> 隐藏窗口，通过 JSON-RPC 下发任务、轮询 <code>tellStatus</code> 回填进度。aria2 自己负责多连接分块、断点续传与 <code>.aria2</code> 控制文件；完成后仍由 XGDL 做大小 / 摘要校验、<code>.part</code> 改名与时间戳。</p>
+    <p data-lang="en">aria2 is the default: the host spawns <code>aria2c --enable-rpc</code> bound to <code>127.0.0.1:16800</code> with <code>CREATE_NO_WINDOW</code>, submits tasks over JSON-RPC and polls <code>tellStatus</code> for progress. aria2 owns multi-connection splitting, resume and the <code>.aria2</code> control file; XGDL still performs the size and digest check, the <code>.part</code> rename and the timestamp afterwards.</p>
+    <p data-lang="zh">找不到 aria2c 或 RPC 起不来时自动回落内置 XGDL，<code>app.info.engine</code> 如实返回 <code>"aria2"</code> 或 <code>"xgdl"</code>，日志打印 <code>transport engine: …</code>。设置页可显式选择，切换需重启。</p>
+    <p data-lang="en">If aria2c is missing or the RPC server fails, it falls back to the built-in XGDL; <code>app.info.engine</code> reports <code>"aria2"</code> or <code>"xgdl"</code> honestly and the log prints <code>transport engine: …</code>. The setting page can pin either engine; switching requires a restart.</p>
+    <h2 id="limits"><span data-lang="zh">已知边界</span><span data-lang="en">Known limits</span></h2>
+    <ul>
+    <li data-lang="zh">分块是固定粒度：512 KB / 块，并发默认 16、上限 32，XGDL 没有「最小块大小 / 块数量」配置项。</li>
+        <li data-lang="en">Chunks are a fixed 512 KB, concurrency defaults to 16 with a ceiling of 32; XGDL has no minimum-chunk or chunk-count setting.</li>
+    <li data-lang="zh">单任务暂停没有实现：XGDL 只有全局 <code>Pause()</code>，单任务只能取消。</li>
+        <li data-lang="en">Per-task pause is missing: XGDL only has a global <code>Pause()</code>, so a single task can only be cancelled.</li>
+    <li data-lang="zh">任务列表只在内存里，退出即清空；持久化清单与续传恢复尚未接入。</li>
+        <li data-lang="en">The task list is in memory only and clears on exit; persistence and resume-on-start are not wired.</li>
+    <li data-lang="zh">引擎参数（线程 / 连接数 / 限速）改完需要重启进程才生效。</li>
+        <li data-lang="en">Engine parameters (threads, connections, rate limit) need a process restart.</li>
+    <li data-lang="zh">启动需要 WebView2 Runtime；缺失时弹提示，不自动安装。</li>
+        <li data-lang="en">WebView2 Runtime is required at startup; a prompt is shown rather than an automatic install.</li>
+    </ul>
+    <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
+    <ul>
+    <li data-lang="zh"><a href="reference.html">参考：桥协议、200 ms 轮询与终端</a></li>
+        <li data-lang="en"><a href="reference.html">Reference: bridge protocol, the 200 ms tick and the terminal</a></li>
+    <li data-lang="zh"><a href="development.html">开发：目录、构建、RCDATA 资源与应用数据</a></li>
+        <li data-lang="en"><a href="development.html">Development: layout, build, RCDATA assets and app data</a></li>
+    <li data-lang="zh"><a href="../xgstudio-cpp-core/index.html">依赖：XGStudio-cpp-Core</a></li>
+        <li data-lang="en"><a href="../xgstudio-cpp-core/index.html">Dependency: XGStudio-cpp-Core</a></li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

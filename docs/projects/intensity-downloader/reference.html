@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="Intensity Downloader · 参考" data-en="Intensity Downloader · Reference">Intensity Downloader · 参考</title>
+<meta name="description" content="Intensity Downloader 参考：IEngine 契约、调度器、进程骨架与单文件分发。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>Intensity Downloader</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">参考</span><span data-lang="en">Reference</span>
+    </p>
+
+    <h1><span data-lang="zh">参考</span><span data-lang="en">Reference</span></h1>
+    <p class="sub" data-lang="zh">这一页讲 Volt 核心：引擎契约被压到多小、调度器如何挑引擎、进程型引擎的模板方法怎么复用、单 exe 分发靠什么。</p>
+    <p class="sub" data-lang="en">This page covers the Volt core: how small the engine contract is, how the dispatcher picks, how the process-engine template is reused, and what makes single-exe distribution work.</p>
+    <div class="doc-meta"><span class="chip">IEngine</span><span class="chip">Dispatcher</span><span class="chip">ProcessEngine</span><span class="chip">payload.zip</span></div>
+
+    <h2 id="contract"><span data-lang="zh">引擎契约</span><span data-lang="en">The engine contract</span></h2>
+    <p data-lang="zh">接口被压到最小：能处理什么、提交、暂停、继续、取消、移除、快照、事件回调、关闭。没有「获取引擎内部对象」这类方法，所以进程型引擎和静态库引擎在调度器眼里完全一样。</p>
+    <p data-lang="en">The interface is minimal: can-handle, submit, pause, resume, cancel, remove, snapshot, event sink, shutdown. There is no way to reach an engine’s internals, which is why a child-process engine and a static-library engine look identical to the dispatcher.</p>
+    <pre data-file="src/volt/engines/IEngine.h">class IEngine {
+public:
+    virtual ~IEngine() = default;
+    virtual EngineId id() const = 0;
+    virtual std::string name() const = 0;
+    virtual const Capability&amp; capability() const = 0;
+
+    virtual bool CanHandle(const Request&amp; request) const = 0;
+
+    virtual bool Submit(const Request&amp; request, JobId&amp; jobIdOut) = 0;
+    virtual bool Pause(JobId jobId) = 0;
+    virtual bool Resume(JobId jobId) = 0;
+    virtual bool Cancel(JobId jobId) = 0;
+    virtual bool Remove(JobId jobId) = 0;
+
+    virtual bool Snapshot(JobId jobId, JobSnapshot&amp; out) = 0;
+    virtual void SetEventSink(EventSink sink) = 0;
+    virtual void Shutdown() = 0;
+};</pre>
+    <p data-lang="zh"><code>Capability</code> 是一组布尔位加两个上限：协议（http / https / ftp / metalink / torrent / magnet / ed2k）、Range、续传、限速、校验，以及 <code>maxConnections</code> 与 <code>maxSplits</code>。挑引擎就是按需求比对这些位。</p>
+    <p data-lang="en"><code>Capability</code> is a set of flags plus two limits: protocols (http / https / ftp / metalink / torrent / magnet / ed2k), range, resume, rate limit, checksum, plus <code>maxConnections</code> and <code>maxSplits</code>. Picking an engine is just matching requirements against those flags.</p>
+    <h2 id="dispatch"><span data-lang="zh">调度</span><span data-lang="en">Dispatch</span></h2>
+    <p data-lang="zh">调度器持有引擎列表与 <code>jobKey → (引擎, JobId)</code> 映射，一把互斥锁保护。提交时先解析需求，再按优先级挑选：显式指定的引擎能处理就用它，否则按能力匹配并给出「为什么选它」。</p>
+    <p data-lang="en">The dispatcher holds the engine list and a <code>jobKey → (engine, JobId)</code> map behind one mutex. On submit it resolves the requirements, then picks by priority: an explicitly requested engine wins if it can handle the request, otherwise capability matching decides — and the reason is reported.</p>
+    <pre data-file="src/volt/dispatch/dispatcher.cpp (simplified)">DispatchResult Dispatcher::Submit(const Request&amp; req) {
+    std::lock_guard&lt;std::mutex&gt; lk(mutex_);
+
+    std::string why;
+    EnginePtr e = Pick(req, &amp;why);                 // 显式引擎优先，其次按 Capability 匹配
+    if (!e) return {false, 404, "没有引擎能处理: " + why};
+
+    JobId id = 0;
+    if (!e-&gt;Submit(req, id)) return {false, 500, e-&gt;name() + " 提交失败"};
+
+    jobs_[req.id] = { e, id };
+    return {true, 0, "", e-&gt;id(), id};
+}
+
+bool Dispatcher::Cancel(const std::string&amp; jobKey) {
+    std::lock_guard&lt;std::mutex&gt; lk(mutex_);
+    auto it = jobs_.find(jobKey);
+    return it != jobs_.end() &amp;&amp; it-&gt;second.first-&gt;Cancel(it-&gt;second.second);
+}</pre>
+    <p data-lang="zh">事件通道同样是单点：引擎只往 <code>EventSink</code> 写，调度器统一转发给宿主，宿主再决定如何聚合成 UI 的一次刷新。</p>
+    <p data-lang="en">The event channel is also a single point: engines write only to the <code>EventSink</code>, the dispatcher forwards to the host, and the host decides how to aggregate a UI refresh.</p>
+    <h2 id="process"><span data-lang="zh">进程型引擎骨架</span><span data-lang="en">The process-engine skeleton</span></h2>
+    <p data-lang="zh"><code>ProcessEngine</code> 把「命令 + 子进程 + 文件大小」这套模式做成模板方法：子类只需给 <code>BuildArgs</code>，需要就覆盖 <code>OnLine</code>、<code>OnExit</code>、<code>OutputName</code>，或声明 <code>SelfReportsProgress</code>。</p>
+    <p data-lang="en"><code>ProcessEngine</code> turns the “command + child process + file size” pattern into a template method: subclasses supply <code>BuildArgs</code> and optionally override <code>OnLine</code>, <code>OnExit</code>, <code>OutputName</code>, or declare <code>SelfReportsProgress</code>.</p>
+    <pre data-file="src/volt/engines/process/process_engine.h">class ProcessEngine : public IEngine {
+protected:
+    struct Job {
+        JobId id = 0;
+        std::string key, source;
+        std::wstring outputPath, workDir;
+        std::unique_ptr&lt;xgproc::Process&gt; process;
+        JobSnapshot snap;
+        std::int64_t lastBytes = 0;
+        std::chrono::steady_clock::time_point lastTick;
+        bool cancelRequested = false;
+    };
+
+    virtual std::vector&lt;std::wstring&gt; BuildArgs(const Request&amp;, const std::wstring&amp; dir,
+                                                const std::wstring&amp; name) const = 0;
+    virtual void OnLine(const std::string&amp; line, Job&amp; job) {}
+    virtual JobState OnExit(Job&amp; job, int exitCode);          // 默认 0 = 成功
+    virtual bool SelfReportsProgress() const { return false; } // BT 覆盖为 true
+    void UpdateReported(Job&amp; job, const JobSnapshot&amp; snap);    // 子进程自报进度
+
+private:
+    void MonitorLoop();                                        // 300 ms 一轮
+    EventSink sink_;
+    std::map&lt;JobId, std::shared_ptr&lt;Job&gt;&gt; jobs_;
+    std::thread monitor_;
+};</pre>
+    <p data-lang="zh">监视循环每轮做三件事：读退出码判断终态、按输出文件大小或自报数值更新快照、有变化就发事件。取消是设置 <code>cancelRequested</code> 并终止进程，不依赖子进程配合。</p>
+    <p data-lang="en">Each monitor pass does three things: read the exit code for a terminal state, update the snapshot from the output file size or self-reported numbers, and emit an event when something changed. Cancel sets <code>cancelRequested</code> and terminates the process without relying on cooperation.</p>
+    <h2 id="payload"><span data-lang="zh">单文件分发</span><span data-lang="en">Single-file distribution</span></h2>
+    <p data-lang="zh">运行时可执行文件（aria2c、got、gdl、bt-agent、hydra.dll、WebView2Loader.dll）和前端一起打进 <code>payload.zip</code>，再由 CMake 作为资源嵌入 <code>ints-dl.exe</code>。首次运行解到 <code>.ints-dl/runtime</code>，带清单 CRC 校验，升级后自动替换。</p>
+    <p data-lang="en">The runtime executables (aria2c, got, gdl, bt-agent, hydra.dll, WebView2Loader.dll) plus the front end are packed into <code>payload.zip</code>, which CMake embeds as a resource in <code>ints-dl.exe</code>. It unpacks to <code>.ints-dl/runtime</code> on first run with manifest CRC checks and is replaced automatically after an upgrade.</p>
+    <pre data-file="powershell">pwsh tools/make_payload.ps1
+cmake -S . -B build/core -G "Visual Studio 17 2022" -A x64 `
+  -DINTSDL_PAYLOAD_ZIP=build/payload/payload.zip `
+  -DINTSDL_PAYLOAD_MANIFEST=build/payload/manifest.json
+cmake --build build/core --config Release --target ints-dl</pre>
+    <div class="note">
+      <p data-lang="zh">WebView2Loader 走延迟加载，从 runtime 目录取，所以 exe 旁边不需要任何 DLL。目标机仍需装有 WebView2 Runtime。</p>
+      <p data-lang="en">WebView2Loader is delay-loaded from the runtime directory, so no DLL sits next to the exe. The target machine still needs the WebView2 Runtime.</p>
+    </div>
+    <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
+    <ul>
+    <li data-lang="zh"><a href="index.html">说明：引擎矩阵与技术栈</a></li>
+        <li data-lang="en"><a href="index.html">Overview: engine matrix and stack</a></li>
+    <li data-lang="zh"><a href="development.html">开发：构建、测试与第三方产物</a></li>
+        <li data-lang="en"><a href="development.html">Development: build, tests and third-party artefacts</a></li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="XGStudio-cpp-UI-Pro · 参考" data-en="XGStudio-cpp-UI-Pro · Reference">XGStudio-cpp-UI-Pro · 参考</title>
+<meta name="description" content="XGStudio-cpp-UI-Pro 参考：画廊、命令层、主题级联、材质与动效的核心实现。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>XGStudio-cpp-UI-Pro</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">参考</span><span data-lang="en">Reference</span>
+    </p>
+
+    <h1><span data-lang="zh">参考</span><span data-lang="en">Reference</span></h1>
+    <p class="sub" data-lang="zh">这一页讲 Pro 的内部机制：为什么控件只写命令、主题如何三级级联、Mica 与 Acrylic 各自在什么时候烘、动效曲线怎么解。代码片段取自仓库，为可读性做了删减。</p>
+    <p class="sub" data-lang="en">This page covers Pro’s internals: why controls only emit commands, how the three-level theme cascade resolves, when Mica and Acrylic are baked, and how the motion curves are solved. Snippets come from the repository, trimmed for readability.</p>
+    <div class="doc-meta"><span class="chip">DrawList</span><span class="chip">Theme cascade</span><span class="chip">StyleSnapshot</span><span class="chip">Mica / Acrylic</span><span class="chip">cubic-bezier</span></div>
+
+    <h2 id="gallery"><span data-lang="zh">画廊</span><span data-lang="en">Gallery</span></h2>
+    <p data-lang="zh">截图全部来自库内 <code>XGUIGallery</code> 的离屏自检输出或实机窗口，不是设计稿。左右两列是同一套控件在不同设计语言预设下的样子。</p>
+    <p data-lang="en">All screenshots come from <code>XGUIGallery</code>’s off-screen captures or the real window — not mockups. The columns show the same controls under different design-language presets.</p>
+    <div class="gallery">
+      <figure>
+        <a href="../../assets/img/pro-nav.png" target="_blank" rel="noopener"><img src="../../assets/img/pro-nav.png" alt="foundation" loading="lazy"></a>
+        <figcaption><span data-lang="zh">Fluent 2 · 基础组件</span><span data-lang="en">Fluent 2 · foundation</span></figcaption>
+      </figure>
+      <figure>
+        <a href="../../assets/img/pro-buttons.png" target="_blank" rel="noopener"><img src="../../assets/img/pro-buttons.png" alt="buttons" loading="lazy"></a>
+        <figcaption><span data-lang="zh">Fluent 2 · 按钮四变体</span><span data-lang="en">Fluent 2 · four button variants</span></figcaption>
+      </figure>
+      <figure>
+        <a href="../../assets/img/pro-fields.png" target="_blank" rel="noopener"><img src="../../assets/img/pro-fields.png" alt="fields" loading="lazy"></a>
+        <figcaption><span data-lang="zh">Fluent 2 · 字段家族（Input / NumberBox / PasswordBox）</span><span data-lang="en">Fluent 2 · field family (Input / NumberBox / PasswordBox)</span></figcaption>
+      </figure>
+      <figure>
+        <a href="../../assets/img/pro-menu.png" target="_blank" rel="noopener"><img src="../../assets/img/pro-menu.png" alt="menu" loading="lazy"></a>
+        <figcaption><span data-lang="zh">Fluent 2 · Menu 展开态</span><span data-lang="en">Fluent 2 · Menu expanded</span></figcaption>
+      </figure>
+      <figure>
+        <a href="../../assets/img/pro-md3.png" target="_blank" rel="noopener"><img src="../../assets/img/pro-md3.png" alt="md3" loading="lazy"></a>
+        <figcaption><span data-lang="zh">MD3 预设包 · 同一批控件</span><span data-lang="en">MD3 preset · the same controls</span></figcaption>
+      </figure>
+      <figure>
+        <a href="../../assets/img/pro-mica.png" target="_blank" rel="noopener"><img src="../../assets/img/pro-mica.png" alt="mica" loading="lazy"></a>
+        <figcaption><span data-lang="zh">Mica 材质 · 窗口背景透出</span><span data-lang="en">Mica material · window backdrop showing through</span></figcaption>
+      </figure>
+    </div>
+    <h2 id="cmds"><span data-lang="zh">命令层：控件拿不到设备上下文</span><span data-lang="en">Command layer: controls never see the device context</span></h2>
+    <p data-lang="zh">所有控件只往 <code>DrawList</code> 里塞 POD 命令，绘制由渲染器统一执行。这条边界让设计语言包无法偷偷创建自己的 COM 对象，也让「一帧画了什么」变成可检查的数据：脏区剔除、阴影预烘、离屏复现都靠遍历这个列表完成。</p>
+    <p data-lang="en">Controls only append POD commands to a <code>DrawList</code>; the renderer executes them. That boundary stops design packs from quietly creating their own COM objects and turns “what a frame draws” into inspectable data: dirty-region culling, shadow pre-baking and off-screen replay all iterate this list.</p>
+    <pre data-file="include/xgui/DrawList.h">struct Cmd {
+    Op       op    = Op::FillRect;
+    uint32_t a     = 0;        // 文本句柄 / 阴影 spec / 材质 id
+    uint32_t b     = 0;
+    float    f[8]  = {};       // 矩形、圆角、线宽、角度、变换参数
+    Color    color;            // 12 字节，随命令内联
+};
+// 20 种 op：FillRect/FillRound/StrokeRound/Shadow/Text/PushClip/PushClipRound/PopClip/
+// PushLayer/PopLayer/Line/Underline/Circle/Arc/Bitmap/PushTransform/PushTranslate/
+// PushRotate/PopTransform/Backdrop</pre>
+    <p data-lang="zh"><code>Bounds()</code> 给每条命令算包围盒，渲染器先用它跟脏矩形求交，完全不相交的命令直接跳过。</p>
+    <p data-lang="en"><code>Bounds()</code> gives every command a bounding box; the renderer intersects it with the dirty rect and skips anything that misses entirely.</p>
+    <pre data-file="src/Gfx.cpp (simplified)">void Renderer::ExecuteCmds(const DrawList&amp; list, const Rect&amp; clip) {
+    for (size_t i = 0; i &lt; list.cmds.size(); ++i) {
+        const Cmd&amp; c = list.cmds[i];
+        if (!list.Bounds(i).Intersects(clip)) continue;      // 脏区外直接丢
+
+        switch (c.op) {
+        case Op::FillRound:   FillRound(c);        break;    // 圆角几何按半径缓存
+        case Op::StrokeRound: StrokeRound(c);      break;    // 1px 吸设备像素中心
+        case Op::Shadow:      DrawShadow(c);       break;    // 取预烘位图，不建 effect
+        case Op::Text:        DrawText(c.a, c);    break;    // a = 已缓存的文本布局
+        case Op::PushClipRound: PushRoundClip(c);  break;
+        case Op::PopClip:     PopClip();           break;
+        case Op::Backdrop:    DrawBackdrop(c);     break;    // Acrylic 材质底
+        default:              ExecuteSimple(c);    break;
+        }
+    }
+}</pre>
+    <h2 id="theme"><span data-lang="zh">主题：预设 &lt; xml &lt; 代码</span><span data-lang="en">Theme: preset &lt; xml &lt; code</span></h2>
+    <p data-lang="zh">同一个 token 允许在三处写，取值按来源优先级；每个来源各留一份值，互不覆盖，所以删掉 xml 能立刻退回预设值。代码显式声明过的 token 再被 xml 覆盖时，会压制并告警一次——相当于 CSS 的 <code>!important</code>。</p>
+    <p data-lang="en">One token may be written in three places and resolves by source priority. Each source keeps its own value, so deleting the xml instantly falls back to the preset. If code has declared a token and xml tries to override it, the xml is suppressed with a single warning — the equivalent of CSS <code>!important</code>.</p>
+    <pre data-file="theme.xml">&lt;theme&gt;
+  &lt;set name="card.radius" value="12"/&gt;
+  &lt;set name="accent.base" value="#0F6CBD"/&gt;
+  &lt;dark&gt;                              &lt;!-- 深色单独换色，几何与字号共用上面那份 --&gt;
+    &lt;set name="surface.base" value="#202020"/&gt;
+    &lt;set name="surface.card" value="#2B2B2B"/&gt;
+  &lt;/dark&gt;
+&lt;/theme&gt;</pre>
+    <pre data-file="src/Theme.cpp (simplified)">const TokenValue* Theme::Lookup(const std::string&amp; name, Origin* origin) const {
+    auto it = slots_.find(name);
+    if (it == slots_.end()) return nullptr;
+    const Slot&amp; s = it-&gt;second;
+
+    // &lt;dark&gt; 属于 xml 层，只在深色时顶替 xml 的值，不动预设与代码
+    if (dark_ &amp;&amp; s.hasDark) { if (origin) *origin = Origin::Xml; return &amp;s.darkValue; }
+
+    for (int o = (int)Origin::Code; o &gt;= (int)Origin::Preset; --o)
+        if (s.has[o]) { if (origin) *origin = (Origin)o; return &amp;s.value[o]; }
+    return nullptr;
+}</pre>
+    <div class="note">
+      <p data-lang="zh">任何有效写入都会让 <code>Version()</code> 加一。控件用它做懒重建：版本没变就不查表、不比字符串。</p>
+      <p data-lang="en">Every effective write bumps <code>Version()</code>. Controls use it for lazy rebuilds: same version means no table lookups and no string comparisons.</p>
+    </div>
+    <h2 id="snapshot"><span data-lang="zh">样式快照与脏区</span><span data-lang="en">Style snapshots and damage</span></h2>
+    <p data-lang="zh">控件在版本变化时把用到的 token 一次性解析成 <code>StyleSnapshot</code>（POD），绘制期只读快照。这样 xml 热重载只需要让整棵树失效一次，帧内零查表。</p>
+    <p data-lang="en">When the version changes a control resolves the tokens it uses into a POD <code>StyleSnapshot</code> and reads only that during painting. An xml hot reload therefore just invalidates the tree once; there is no per-frame table lookup.</p>
+    <pre data-file="src/Control.cpp (simplified)">const StyleSnapshot&amp; Control::Style() {
+    if (!theme_) return style_;
+    const uint32_t v = theme_-&gt;Version();
+    if (v != styleVersion_) {
+        styleVersion_ = v;
+        style_.Build(*theme_, Prefix());     // "button.primary." 前缀一次性解析
+        OnStyleChanged();                    // 控件把值抄进自己的字段
+    }
+    return style_;
+}
+
+Rect Control::DamageBounds(const Renderer&amp; r) const {
+    // 高度过渡中或本身带阴影时，脏区必须扩出 Renderer::ShadowPad，否则残影
+    const bool lifted = elev_.For(state_) &gt; 0.f || target_ &gt; 0.f;
+    return lifted ? Rect::Inflate(rect_, r.ShadowPad(shadowSpec_)) : rect_;
+}</pre>
+    <p data-lang="zh">宿主收到 <code>Invalidate()</code> 后把脏区合并，只对并集执行 <code>Draw(list, dirty)</code>；<code>XGUIDamageCheck</code> 会逐像素比对「局部重绘」与「整帧重绘」，两者必须完全相同。</p>
+    <p data-lang="en">On <code>Invalidate()</code> the host merges damage and calls <code>Draw(list, dirty)</code> for the union only. <code>XGUIDamageCheck</code> compares partial repaints against full-frame repaints pixel by pixel; they must be identical.</p>
+    <h2 id="materials"><span data-lang="zh">材质：Mica 烘焙，Acrylic 快照</span><span data-lang="en">Materials: baked Mica, snapshotted Acrylic</span></h2>
+    <p data-lang="zh">Mica 与 MicaAlt 是窗口级背景：取 DWM 壁纸区域着色 + 模糊，主题或尺寸变化时重烘一次，之后整帧复用。Acrylic 是面板级：拿「本帧开始之前」的画面做底，所以它必须排在控件自身内容之前执行——和先画底色一个道理。</p>
+    <p data-lang="en">Mica and MicaAlt are window-level: tint plus blur over the DWM wallpaper region, re-baked only when the theme or size changes, then reused every frame. Acrylic is panel-level: it uses the frame as it stood before this frame began, which is why it has to execute before the control’s own content — the same rule as painting a background first.</p>
+    <pre data-file="src/Materials/Mica/Mica.cpp (simplified)">bool Renderer::BakeMicaLike(MaterialEntry&amp; e) {
+    if (e.bitmap &amp;&amp; e.bakedFor == (themeEpoch_ ^ sizeEpoch_)) return true;   // 已经烘过
+    ID2D1Bitmap1* wall = CaptureWallpaperRegion(e.area);      // DWM 壁纸，不是窗口截图
+    Tint(wall, e.spec.tint, e.spec.opacity);
+    Blur(wall, e.spec.blurRadius);                            // MicaAlt 用更低的透明度
+    e.bitmap    = wall;
+    e.bakedFor  = themeEpoch_ ^ sizeEpoch_;
+    return e.bitmap != nullptr;
+}</pre>
+    <pre data-file="src/Materials/Acrylic/Acrylic.cpp (simplified)">void Renderer::PrepareFrameMaterials(const DrawList&amp; list) {
+    matUnion_ = UnionOf(list, Op::Backdrop).Inflate(spec_.blurRadius);  // 面板并集外扩
+    if (matUnion_.Empty()) return;
+    SnapshotBackBuffer(matUnion_, &amp;snap_);     // 上一帧的缓冲（swap chain 的 back buffer 副本）
+    BlurAndTint(snap_, spec_, &amp;acrylic_);      // 一次模糊，多块面板共享同一张结果
+}</pre>
+    <div class="note">
+      <p data-lang="zh">D2D 的 <code>CLSID_D2D1Shadow</code> 链路在这个后端上没跑通，所以浮层阴影改为八层同心圆角自绘投影：1:1 下够用，放大三倍能看出台阶。Mica 烘焙与 Acrylic 快照同理，都是「不引 Effect Graph」的代价换来的可控性。</p>
+      <p data-lang="en">The <code>CLSID_D2D1Shadow</code> path never worked on this backend, so popup shadows are eight concentric rounded layers: fine at 1:1, with visible stepping at 3× zoom. Mica baking and Acrylic snapshots trade the effect graph for the same kind of predictability.</p>
+    </div>
+    <h2 id="motion"><span data-lang="zh">动效：真解曲线</span><span data-lang="en">Motion: solved curves</span></h2>
+    <p data-lang="zh">缓动不是查表近似，而是对 cubic-bezier 做牛顿迭代求参数 t，再取 y。高度过渡记住起点与已用时间，按曲线重新求值，而不是每帧把增量累加上去——后者在中途改目标时会跳。</p>
+    <p data-lang="en">Easing is not a table approximation: the curve’s parameter t is found by Newton iteration, then y is sampled. The elevation transition keeps its origin and elapsed time and re-evaluates from the curve instead of accumulating deltas, which would jump if the target changes mid-flight.</p>
+    <pre data-file="src/Easing.cpp + src/Control.cpp (simplified)">float CubicBezier::Solve(float x) const {
+    float t = x;
+    for (int i = 0; i &lt; 4; ++i) {                 // 四次牛顿迭代足够收敛到 1e-4
+        const float err = SampleX(t) - x;
+        const float d   = DerivX(t);
+        if (fabsf(d) &lt; 1e-6f) break;
+        t -= err / d;
+    }
+    return SampleY(Clampf(t, 0.f, 1.f));
+}
+
+bool Control::TickAnimation(float dt) {
+    if (fabsf(target_ - level_) &lt; 0.001f) { level_ = target_; return false; }
+    animElapsed_ += dt * 1000.f;
+    const float k = Clampf(animElapsed_ / (motionMs_ &gt; 0.f ? motionMs_ : 1.f), 0.f, 1.f);
+    level_ = animFrom_ + (target_ - animFrom_) * ease_.Solve(k);   // 从起点重算
+    return k &lt; 1.f;
+}</pre>
+    <p data-lang="zh">悬停与按下不是二值切换，而是 0–1 的连续量（悬停 150 ms、按下 90 ms），控件在 <code>Paint</code> 里直接拿去 <code>Blend()</code>。按下比悬停短，手感才跟手。</p>
+    <p data-lang="en">Hover and press are continuous 0–1 values (150 ms hover, 90 ms press) that controls feed straight into <code>Blend()</code> inside <code>Paint</code>. Press is shorter than hover so it feels responsive.</p>
+    <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
+    <ul>
+    <li data-lang="zh"><a href="index.html">说明：定位、技术栈与界面</a></li>
+        <li data-lang="en"><a href="index.html">Overview: positioning, stack and interface</a></li>
+    <li data-lang="zh"><a href="development.html">开发：目录结构、公开 API 与构建</a></li>
+        <li data-lang="en"><a href="development.html">Development: layout, public API and build</a></li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

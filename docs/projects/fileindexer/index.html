@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="FileIndexer · 说明" data-en="FileIndexer · Overview">FileIndexer · 说明</title>
+<meta name="description" content="FileIndexer 项目说明：只读本地文件索引器，支持拼音与正文搜索。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>FileIndexer</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">说明</span><span data-lang="en">Overview</span>
+    </p>
+
+    <h1><span data-lang="zh">项目说明</span><span data-lang="en">Project Overview</span></h1>
+    <p class="sub" data-lang="zh">FileIndexer 是只读的本地文件搜索器：VCUI 界面 + cpploclib 文件与配置模块，支持拼音全拼 / 首字母 / 一位纠错与正文行号定位。</p>
+    <p class="sub" data-lang="en">FileIndexer is a read-only local file search tool: a VCUI interface on top of cpploclib, with full/inital pinyin matching, one-character correction and content hits with line numbers.</p>
+    <div class="doc-meta"><span class="chip">C++17</span><span class="chip">VCUI</span><span class="chip">cpploclib</span><span class="chip">拼音检索</span></div>
+
+    <h2 id="what"><span data-lang="zh">这是什么</span><span data-lang="en">What it is</span></h2>
+    <p data-lang="zh">FileIndexer 是一个只读的本地文件搜索器：手动收录若干目录（递归），按<strong>文件名 / 拼音 / 时间 / 文本正文</strong>找文件。它不修改被收录的任何文件，只申请读权限。</p>
+    <p data-lang="en">FileIndexer is a read-only local file search tool: you add directories (recursively) and search by <strong>file name, pinyin, time or text content</strong>. It never modifies anything it indexes and only asks for read access.</p>
+    <p data-lang="zh">索引元数据常驻内存，20 分钟无交互自动写 <code>index.json</code>（原子替换），退出时也写一次。正文搜索是两级过滤：先按名字 / 时间 / 后缀 / 分组筛出候选，再现场读候选正文给出行号与上下文。</p>
+    <p data-lang="en">Metadata lives in memory and is written to <code>index.json</code> (atomic replace) after 20 idle minutes and on exit. Content search filters twice: first by name, time, extension or group to build candidates, then reads those files to report line numbers and context.</p>
+    <h2 id="features"><span data-lang="zh">功能</span><span data-lang="en">Features</span></h2>
+    <ul>
+    <li data-lang="zh"><strong>只收录指定目录</strong>：多选或把文件夹拖进窗口，清单存缓存，随时可加可删；移除只影响索引，不碰磁盘。</li>
+        <li data-lang="en"><strong>Explicit roots</strong>: multi-select or drag folders in; the list is cached and removable — removing only affects the index.</li>
+    <li data-lang="zh"><strong>文件名搜索</strong>：子串匹配 + 拼音全拼（<code>baogao</code>）、首字母（<code>ndbg</code>）、一位纠错、子序列。</li>
+        <li data-lang="en"><strong>Name search</strong>: substring plus full pinyin (<code>baogao</code>), initials (<code>ndbg</code>), one-character correction and subsequence.</li>
+    <li data-lang="zh"><strong>正文搜索</strong>：勾选「搜内容」后两级过滤，命中给出行号与上下文。</li>
+        <li data-lang="en"><strong>Content search</strong>: opt-in, two-stage filtering, hits report line and context.</li>
+    <li data-lang="zh"><strong>分组侧栏</strong>：后缀、修改时间（今天 / 7 天 / 30 天 / 更早）、类别、大小、标签、收录目录，点一下即筛选。</li>
+        <li data-lang="en"><strong>Group rail</strong>: extension, modified time (today / 7 days / 30 days / older), category, size, tag and root; one click filters.</li>
+    <li data-lang="zh"><strong>设置面板</strong>：排除名单、正文读取上限、超大文件跳过阈值、空闲落盘分钟数，保存即生效。</li>
+        <li data-lang="en"><strong>Settings</strong>: exclusions, content read limit, large-file skip threshold and idle minutes; applied on save.</li>
+    <li data-lang="zh"><strong>右键菜单</strong>：打开、打开所在文件夹、复制完整路径、打标签、从索引移除。</li>
+        <li data-lang="en"><strong>Context menu</strong>: open, reveal, copy full path, tag, remove from index.</li>
+    </ul>
+    <h2 id="stack"><span data-lang="zh">技术栈</span><span data-lang="en">Technology stack</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr>
+    <th><span data-lang="zh">方面</span><span data-lang="en">Aspect</span></th>
+    <th><span data-lang="zh">选型</span><span data-lang="en">Choice</span></th>
+    <th><span data-lang="zh">说明</span><span data-lang="en">Notes</span></th>
+    </tr></thead>
+    <tbody>
+    <tr><td><span data-lang="zh">界面</span><span data-lang="en">UI</span></td><td>VCUI</td><td><span data-lang="zh">XGStudio 自绘控件库，Direct2D</span><span data-lang="en">XGStudio’s self-drawn control library, Direct2D</span></td></tr>
+    <tr><td><span data-lang="zh">文件</span><span data-lang="en">Files</span></td><td>cpploclib <code>xgfs</code></td><td><span data-lang="zh">扫描、大小、时间、磁盘空间</span><span data-lang="en">Scanning, size, timestamps, disk space</span></td></tr>
+    <tr><td><span data-lang="zh">配置</span><span data-lang="en">Config</span></td><td>cpploclib <code>xgcfg</code></td><td><span data-lang="zh"><code>index.json</code> 读写</span><span data-lang="en"><code>index.json</code> I/O</span></td></tr>
+    <tr><td><span data-lang="zh">线程</span><span data-lang="en">Threads</span></td><td>cpploclib <code>xgthread</code></td><td><span data-lang="zh">扫描线程与取消令牌</span><span data-lang="en">Scan worker and cancel token</span></td></tr>
+    <tr><td><span data-lang="zh">拼音</span><span data-lang="en">Pinyin</span></td><td><span data-lang="zh">自建码表</span><span data-lang="en">Generated table</span></td><td><span data-lang="zh">406 音节 / 20,992 汉字，脚本生成</span><span data-lang="en">406 syllables / 20,992 characters, script-generated</span></td></tr>
+    <tr><td><span data-lang="zh">构建</span><span data-lang="en">Build</span></td><td>CMake + Ninja</td><td><span data-lang="zh">需指定 <code>VCUI_DIR</code> 与 <code>XGCORE_DIR</code></span><span data-lang="en">Requires <code>VCUI_DIR</code> and <code>XGCORE_DIR</code></span></td></tr>
+    </tbody></table></div>
+    <h2 id="interface"><span data-lang="zh">界面</span><span data-lang="en">Interface</span></h2>
+    <p data-lang="zh">三段式：左侧是收录目录与分组侧栏，中间是结果表（名称、路径、大小、修改时间、标签），顶部是搜索框与「搜内容」开关，右上角齿轮打开设置面板。窄窗口下侧栏收成图标条。</p>
+    <p data-lang="en">Three regions: roots and group rail on the left, a result table in the middle (name, path, size, modified, tags), the search box and content toggle on top, and a gear opening settings. On narrow windows the rail collapses to icons.</p>
+    <div class="shots">
+      <figure>
+        <a href="../../assets/img/indexer-main.png" target="_blank" rel="noopener"><img src="../../assets/img/indexer-main.png" alt="FileIndexer main window" loading="lazy"></a>
+        <figcaption><span data-lang="zh">主界面：搜索框、结果表与底部状态</span><span data-lang="en">Main window: search box, result table and status line</span></figcaption>
+      </figure>
+      <figure>
+        <a href="../../assets/img/indexer-side.png" target="_blank" rel="noopener"><img src="../../assets/img/indexer-side.png" alt="FileIndexer group rail" loading="lazy"></a>
+        <figcaption><span data-lang="zh">分组侧栏：后缀、时间、类别、大小、标签、收录目录</span><span data-lang="en">Group rail: extension, time, category, size, tag, roots</span></figcaption>
+      </figure>
+    </div>
+    <p data-lang="zh">结果行双击打开文件，右键出上下文菜单。搜索是输入即筛（无需回车），索引内条目几千到几万条时仍然即时。</p>
+    <p data-lang="en">Double-click opens a result, right-click shows the context menu. Filtering happens as you type with no Enter needed, and stays immediate from a few thousand to tens of thousands of records.</p>
+    <h2 id="limits"><span data-lang="zh">已知限制</span><span data-lang="en">Known limits</span></h2>
+    <ul>
+    <li data-lang="zh">目录监听（<code>xgwatch</code>）尚未接入，目前是「启动时自动扫描 + 手动重新扫描」。</li>
+        <li data-lang="en">Directory watching (<code>xgwatch</code>) is not wired; indexing is scan-on-start plus manual rescan.</li>
+    <li data-lang="zh">单文件超过 50 MB（可调）只记元数据、不读正文；一轮正文搜索有总量预算，超出即停。</li>
+        <li data-lang="en">Files over 50 MB (configurable) record metadata only; a content search has a total budget and stops when exhausted.</li>
+    <li data-lang="zh">拼音纠错只容忍一位错字，且查询长度需 ≥ 3。</li>
+        <li data-lang="en">Pinyin correction tolerates a single wrong character and requires a query of at least 3 characters.</li>
+    </ul>
+    <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
+    <ul>
+    <li data-lang="zh"><a href="reference.html">参考：索引模型、拼音打分与正文查找</a></li>
+        <li data-lang="en"><a href="reference.html">Reference: index model, pinyin scoring and content search</a></li>
+    <li data-lang="zh"><a href="development.html">开发：目录、构建与码表生成</a></li>
+        <li data-lang="en"><a href="development.html">Development: layout, build and table generation</a></li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

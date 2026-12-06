@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="BitFlow · 参考" data-en="BitFlow · Reference">BitFlow · 参考</title>
+<meta name="description" content="BitFlow 参考：桥协议、200 ms 轮询、终端与资源内嵌机制。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>BitFlow</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">参考</span><span data-lang="en">Reference</span>
+    </p>
+
+    <h1><span data-lang="zh">参考</span><span data-lang="en">Reference</span></h1>
+    <p class="sub" data-lang="zh">这一页讲 BitFlow 的内部机制：页面怎么被喂出来、命令怎么下发、进度为什么靠轮询而不是回调、终端如何直接调 core 模块。</p>
+    <p class="sub" data-lang="en">This page covers BitFlow’s internals: how the page is served, how commands are dispatched, why progress is polled instead of pushed, and how the terminal calls core modules directly.</p>
+    <div class="doc-meta"><span class="chip">postMessage</span><span class="chip">JSON-RPC</span><span class="chip">RCDATA</span><span class="chip">轮询</span></div>
+
+    <h2 id="arch"><span data-lang="zh">页面与宿主的分工</span><span data-lang="en">How page and host split the work</span></h2>
+    <p data-lang="zh">WebView2 的页面源是自造的 <code>https://bitflow.local/</code>：<code>WebResourceRequested</code> 进来时，宿主从 exe 的 RCDATA 资源里取文件、内联 MIME、加 <code>Cache-Control: no-store</code>。外部链接一律由 <code>NavigationStarting</code> 取消并交给系统浏览器，页面自身导航只允许 <code>bitflow.local</code>。</p>
+    <p data-lang="en">The page origin is a synthetic <code>https://bitflow.local/</code>: on <code>WebResourceRequested</code> the host pulls the file from the exe’s RCDATA, inlines the MIME type and adds <code>Cache-Control: no-store</code>. External links are cancelled in <code>NavigationStarting</code> and handed to the system browser; the page may only navigate within <code>bitflow.local</code>.</p>
+    <div class="diagram"><div class="row"><span class="node acc">web/js/app.js</span><span class="arrow">postMessage {rid, cmd, …}</span><span class="node">Bridge::Handle</span><span class="arrow">→</span><span class="node">xgdl / aria2 / xg*</span></div><div class="row"><span class="node">Bridge::Tick</span><span class="arrow">SetTimer 200 ms</span><span class="node acc">{type:"tick", progress, items, events, logs, async}</span></div><div class="cap"><span data-lang="zh">XGDL 本身没有回调，这个轮询循环就是它和 UI 之间唯一的桥。</span><span data-lang="en">XGDL has no callbacks; this polling loop is the only bridge between it and the UI.</span></div></div>
+    <h2 id="protocol"><span data-lang="zh">桥协议</span><span data-lang="en">Bridge protocol</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr>
+    <th><span data-lang="zh">下行 cmd</span><span data-lang="en">Command</span></th>
+    <th><span data-lang="zh">参数</span><span data-lang="en">Arguments</span></th>
+    </tr></thead>
+    <tbody>
+    <tr><td><code>app.info</code></td><td><span data-lang="zh">—；返回名称、版本、引擎、主题、下载目录</span><span data-lang="en">—; returns name, version, engine, theme, download dir</span></td></tr>
+    <tr><td><code>settings.get</code> / <code>settings.set</code></td><td><span data-lang="zh">9 个设置项；返回 <code>saved</code> 或 <code>restartRequired</code></span><span data-lang="en">Nine settings; returns <code>saved</code> or <code>restartRequired</code></span></td></tr>
+    <tr><td><code>dl.add</code> / <code>dl.cancel</code> / <code>dl.query</code> / <code>dl.cancelAll</code></td><td><span data-lang="zh">url、path、size、algo、digest、mirrors、headers、priority、mtime</span><span data-lang="en">url, path, size, algo, digest, mirrors, headers, priority, mtime</span></td></tr>
+    <tr><td><code>engine.pause</code> / <code>engine.resume</code></td><td><span data-lang="zh">暂停 / 恢复派发（全局）</span><span data-lang="en">Pause/resume dispatching (global)</span></td></tr>
+    <tr><td><code>task.verify</code> / <code>task.extract</code></td><td><span data-lang="zh">重算 SHA-256 / 解压该任务的 zip</span><span data-lang="en">Recompute SHA-256 / extract the task’s zip</span></td></tr>
+    <tr><td><code>term.exec</code></td><td><span data-lang="zh">执行一行终端命令，结果按 <code>term</code> 异步回推</span><span data-lang="en">Run one terminal line; output returns as an async <code>term</code> event</span></td></tr>
+    <tr><td><code>net.probe</code></td><td><span data-lang="zh">测速，结果异步回推</span><span data-lang="en">Probe; result pushed asynchronously</span></td></tr>
+    <tr><td><code>shell.reveal</code> / <code>shell.openUrl</code> / <code>log.revealDir</code></td><td><span data-lang="zh">定位文件、开浏览器、开日志目录</span><span data-lang="en">Reveal a file, open the browser, open the log folder</span></td></tr>
+    </tbody></table></div>
+    <p data-lang="zh">上行只有三种类型：<code>reply</code>（命令应答，带 <code>rid</code>）、<code>tick</code>（progress + items + events + logs + async 五段聚合）、<code>theme</code>。一次 <code>tick</code> 把所有可变状态推完，页面不需要为每个任务单独订阅。</p>
+    <p data-lang="en">Only three upstream types exist: <code>reply</code> (command response carrying <code>rid</code>), <code>tick</code> (progress + items + events + logs + async in one payload) and <code>theme</code>. One <code>tick</code> carries all mutable state, so the page never subscribes per task.</p>
+    <h2 id="tick"><span data-lang="zh">200 ms 轮询</span><span data-lang="en">The 200 ms tick</span></h2>
+    <p data-lang="zh">宿主用 <code>SetTimer</code> 每 200 ms 调一次 <code>Bridge::Tick()</code>：一次推送聚合进度、每个任务的明细、抽干的事件、日志行，以及后台任务（校验 / 解压 / 测速）的异步结果。每 25 次顺带刷一次日志缓冲。</p>
+    <p data-lang="en">The host calls <code>Bridge::Tick()</code> from a <code>SetTimer</code> every 200 ms, pushing aggregate progress, per-task detail, drained events, log lines and async results from background work (verify / extract / probe). Every 25th tick also flushes the log buffer.</p>
+    <pre data-file="src/bridge.cpp (simplified)">void Bridge::Tick() {
+    if (!started_ || !sink_) return;
+
+    // 后台探测完大小的任务在这里真正入队（只在 UI 线程动 mgr_ / order_ / paths_）
+    for (auto&amp; it : DrainReadyAdds()) {
+        uint32_t id = EnqueueAdd(it.url, it.path, it.opt);
+        bus_-&gt;Push(Json{{"type","added"}, {"task",id}, {"ok", id != 0}});
+    }
+
+    jsn::Writer w;
+    w.BeginObject();
+    w.Key("type").Str("tick");
+
+    xgdl::Progress p = mgr_-&gt;Snapshot();
+    w.Key("progress").BeginObject();
+    w.Key("total").U64(p.bytesTotal);
+    w.Key("done").U64(p.bytesDone);
+    w.Key("speed").Num(p.bytesPerSec);
+    w.EndObject();
+    // …items / events / logs / async 四段随后追加
+}</pre>
+    <div class="note">
+      <p data-lang="zh">进度按字节实时统计：单任务的 <code>sizeDone</code> = 已完成块字节 + 每个在飞块当前收到的字节，所以进度条不会按 512 KB 一格一格跳。</p>
+      <p data-lang="en">Progress is counted in bytes: a task’s <code>sizeDone</code> is completed chunk bytes plus bytes currently received by in-flight chunks, so the bar never jumps in 512 KB steps.</p>
+    </div>
+    <h2 id="terminal"><span data-lang="zh">内置终端</span><span data-lang="en">Built-in terminal</span></h2>
+    <p data-lang="zh">终端不是装饰：输入行把整行交给 <code>term.exec</code>，宿主在后台线程里调 <code>term::Run</code>，再以 <code>term</code> 事件异步回推（每行带 <code>kind</code>：out / err / info / echo / clear）。当前目录初始为设置的下载目录。</p>
+    <p data-lang="en">The terminal is functional: the input line hands the whole line to <code>term.exec</code>, the host runs <code>term::Run</code> on a worker thread and returns a <code>term</code> event (each line tagged out / err / info / echo / clear). The working directory starts at the configured download folder.</p>
+    <div class="table-wrap">
+    <table>
+    <thead><tr>
+    <th><span data-lang="zh">命令</span><span data-lang="en">Command</span></th>
+    <th><span data-lang="zh">走哪个模块</span><span data-lang="en">Module</span></th>
+    </tr></thead>
+    <tbody>
+    <tr><td><code>help</code> <code>clear</code> <code>echo</code> <code>pwd</code> <code>cd</code></td><td><span data-lang="zh">终端自身</span><span data-lang="en">Terminal itself</span></td></tr>
+    <tr><td><code>ls [path] [-r]</code></td><td><code>xgfs::ListDir</code></td></tr>
+    <tr><td><code>stat &lt;path&gt;</code> / <code>df [path]</code></td><td><code>xgfs::Size</code> / <code>DiskSpace</code></td></tr>
+    <tr><td><code>mkdir</code> <code>rm [-r]</code> <code>cp</code> <code>mv</code></td><td><code>xgfs</code></td></tr>
+    <tr><td><code>hash &lt;alg&gt; &lt;path&gt;</code></td><td><code>xgcrypto::HashFileHex</code></td></tr>
+    <tr><td><code>zip list</code> / <code>zip extract</code></td><td><code>xgzip</code></td></tr>
+    <tr><td><code>net probe</code> / <code>net get</code></td><td><code>xgnet::Client</code></td></tr>
+    <tr><td><code>run &lt;command line&gt;</code></td><td><code>xgproc::Run</code></td></tr>
+    <tr><td><code>cfg dump</code> / <code>cfg get</code> / <code>cfg set</code></td><td><code>xgcfg</code>（写的就是 settings.json）</td></tr>
+    <tr><td><code>secure rand</code> / <code>hmac</code> / <code>b64</code> / <code>b64d</code></td><td><code>xgsecure</code></td></tr>
+    <tr><td><code>log level</code> / <code>log dir</code></td><td><code>xglog</code></td></tr>
+    </tbody></table></div>
+    <h2 id="assets"><span data-lang="zh">资源内嵌</span><span data-lang="en">Embedded assets</span></h2>
+    <p data-lang="zh"><code>cmake/embed_web_assets.cmake</code> 把 <code>web/</code> 打成 RCDATA 资源表，文件名即资源名。这样 exe 旁边没有任何 web 目录，也不会因为用户改了页面文件导致「界面和二进制版本不一致」。</p>
+    <p data-lang="en"><code>cmake/embed_web_assets.cmake</code> packs <code>web/</code> into an RCDATA table where the file name is the resource name. The exe therefore has no sibling web folder, and a user cannot edit the assets into a mismatch with the binary.</p>
+    <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
+    <ul>
+    <li data-lang="zh"><a href="index.html">说明：功能与技术栈</a></li>
+        <li data-lang="en"><a href="index.html">Overview: features and stack</a></li>
+    <li data-lang="zh"><a href="development.html">开发：构建、源码模块与应用数据</a></li>
+        <li data-lang="en"><a href="development.html">Development: build, modules and app data</a></li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

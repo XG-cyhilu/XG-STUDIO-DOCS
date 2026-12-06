@@ -97,7 +97,16 @@ html[data-lang="en"] [data-lang="zh"]{display:none!important}
 .side-link:hover{background:var(--surface);color:var(--text);text-decoration:none}
 .side-link[aria-current="page"]{color:var(--accent);border-left-color:var(--accent);background:var(--accent-weak);font-weight:600}
 .side-link.ext::after{content:"↗";font-size:10px;margin-left:6px;color:var(--dim)}
-.side-branch{font-weight:600;color:var(--text);display:block}
+.side-branch{font-weight:600;color:var(--text)}
+.side-item{margin:0}
+.side-row{display:flex;align-items:center;gap:2px}
+.side-row .side-branch{flex:1;min-width:0}
+.branch-toggle{flex:none;width:22px;height:26px;display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--dim);cursor:pointer;border-radius:4px;padding:0}
+.branch-toggle:hover{background:var(--surface);color:var(--text)}
+.branch-toggle svg{width:12px;height:12px;transition:transform .15s ease}
+.side-item.open > .side-row .branch-toggle svg{transform:rotate(180deg)}
+.side-item > .side-sub{display:none}
+.side-item.open > .side-sub{display:block}
 .side-sub{margin:2px 0 8px 14px;padding-left:9px;border-left:1px solid var(--line)}
 .side-sub .side-link{font-size:12.8px;padding:4px 8px;color:var(--muted)}
 .side-sub .side-link[aria-current="page"]{background:transparent;border-left-color:var(--accent);color:var(--accent)}

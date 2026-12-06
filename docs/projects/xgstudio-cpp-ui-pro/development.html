@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="XGStudio-cpp-UI-Pro · 开发" data-en="XGStudio-cpp-UI-Pro · Development">XGStudio-cpp-UI-Pro · 开发</title>
+<meta name="description" content="XGStudio-cpp-UI-Pro 开发文档：目录结构、公开 API、构建选项与自检工具。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>XGStudio-cpp-UI-Pro</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">开发</span><span data-lang="en">Development</span>
+    </p>
+
+    <h1><span data-lang="zh">开发</span><span data-lang="en">Development</span></h1>
+    <p class="sub" data-lang="zh">给要接这个库的人：头文件怎么分层、渲染器与主题暴露了什么、CMake 怎么配、出问题先跑哪个自检。</p>
+    <p class="sub" data-lang="en">For anyone integrating the library: how the headers split, what the renderer and theme expose, how to configure CMake, and which self-check to run first when something looks wrong.</p>
+    <div class="doc-meta"><span class="chip">CMake</span><span class="chip">MSVC 2022</span><span class="chip">Apache-2.0</span><span class="chip">自检工具</span></div>
+
+    <h2 id="stack"><span data-lang="zh">技术栈</span><span data-lang="en">Technology stack</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr>
+    <th><span data-lang="zh">项</span><span data-lang="en">Item</span></th>
+    <th><span data-lang="zh">值</span><span data-lang="en">Value</span></th>
+    </tr></thead>
+    <tbody>
+    <tr><td><span data-lang="zh">语言标准</span><span data-lang="en">Language</span></td><td>C++17</td></tr>
+    <tr><td><span data-lang="zh">编译器</span><span data-lang="en">Compiler</span></td><td>MSVC 19.4x（Visual Studio 2022）</td></tr>
+    <tr><td><span data-lang="zh">构建</span><span data-lang="en">Build</span></td><td>CMake 3.20+，Ninja 或 VS 生成器</td></tr>
+    <tr><td><span data-lang="zh">图形</span><span data-lang="en">Graphics</span></td><td>Direct2D 1.1（<code>ID2D1DeviceContext</code>）+ D3D11 + DXGI</td></tr>
+    <tr><td><span data-lang="zh">合成</span><span data-lang="en">Composition</span></td><td>DirectComposition（per-pixel alpha，可选关闭）</td></tr>
+    <tr><td><span data-lang="zh">文字 / 图像</span><span data-lang="en">Text / imaging</span></td><td>DirectWrite、WIC</td></tr>
+    <tr><td><span data-lang="zh">系统</span><span data-lang="en">OS</span></td><td><span data-lang="zh">Windows 10 / 11，x64</span><span data-lang="en">Windows 10 / 11, x64</span></td></tr>
+    <tr><td><span data-lang="zh">外部依赖</span><span data-lang="en">Dependencies</span></td><td><span data-lang="zh">无。全部是系统库，不需要 vcpkg</span><span data-lang="en">None. System libraries only, no vcpkg</span></td></tr>
+    <tr><td><span data-lang="zh">许可</span><span data-lang="en">License</span></td><td>Apache-2.0</td></tr>
+    </tbody></table></div>
+    <h2 id="tree"><span data-lang="zh">目录结构</span><span data-lang="en">Repository layout</span></h2>
+    <div class="tree-box"><pre>XGStudio-cpp-UI-Pro/
+├─ include/xgui/             公开头：Renderer / DrawList / Control / Theme / Style
+│                            Panel / Popup / Elevation / Motion / Easing / Typography
+│                            Palette / IconSet / Shapes / ShadowTypes / Types / Export
+├─ include/xgui/components/  34 个控件头（Button、Menu、VirtualList、SectionPage…）
+├─ include/xgui/Materials/   Material.h + Mica / MicaAlt / Acrylic
+├─ include/xgui/packs/       Fluent2.h（预设包入口）
+├─ src/                      15 个核心编译单元：Gfx Paint Text Shadow Style Theme
+│                            Palette Easing Elevation Typography Panel Popup Control
+│                            IconSet Bitmap
+├─ src/components/           34 个控件编译单元 + Support.h（内部工具）
+├─ src/Materials/            Material.cpp + Mica/ MicaAlt/ Acrylic/
+├─ packs/fluent2/Pack.cpp    Fluent 2 预设，独立编译单元（不链也能编核心）
+├─ demo/                     main.cpp（XGUIDemo） gallery.cpp（XGUIGallery，十页）
+├─ tools/                    rendercheck damagecheck themecheck layoutcheck
+│                            sectionprobe accent + 6 个 *.ps1 截图/探针脚本
+├─ docs/                     COMPONENTS.md PLAN.md plan/*.md screenshots/
+└─ CMakeLists.txt</pre></div>
+    <div class="note">
+      <p data-lang="zh">核心与预设是单向依赖：核心不知道预设存在，<code>xguifluent2</code> 只是往 <code>Theme</code> 里写 <code>Origin::Preset</code> 层的值。删掉 <code>packs/</code>，<code>xgui</code> 仍然编译通过。</p>
+      <p data-lang="en">The dependency is one-way: the core has no knowledge of the pack, and <code>xguifluent2</code> merely writes <code>Origin::Preset</code> values into a <code>Theme</code>. Delete <code>packs/</code> and <code>xgui</code> still builds.</p>
+    </div>
+    <h2 id="api"><span data-lang="zh">公开 API</span><span data-lang="en">Public API</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr>
+    <th><span data-lang="zh">头文件</span><span data-lang="en">Header</span></th>
+    <th><span data-lang="zh">关键接口</span><span data-lang="en">Key surface</span></th>
+    <th><span data-lang="zh">用途</span><span data-lang="en">Purpose</span></th>
+    </tr></thead>
+    <tbody>
+    <tr><td><code>xgui/Renderer.h</code></td><td><code>InitWindow</code> / <code>InitOffscreen</code> / <code>AddText</code> / <code>AddShadow</code> / <code>AddMaterial</code> / <code>Draw</code> / <code>Present</code> / <code>SavePng</code></td><td><span data-lang="zh">设备与资源句柄表，渲染唯一入口</span><span data-lang="en">Device and resource handles; the only rendering entry point</span></td></tr>
+    <tr><td><code>xgui/DrawList.h</code></td><td><code>FillRound</code> / <code>StrokeRound</code> / <code>Text</code> / <code>Shadow</code> / <code>PushClip</code> / <code>Backdrop</code> / <code>Bounds</code></td><td><span data-lang="zh">控件到渲染器的唯一通道</span><span data-lang="en">The only channel from controls to the renderer</span></td></tr>
+    <tr><td><code>xgui/Control.h</code></td><td><code>Measure</code> / <code>Arrange</code> / <code>Paint</code> / <code>Style</code> / <code>SetState</code> / <code>TickAnimation</code> / <code>DamageBounds</code> / <code>A11y</code></td><td><span data-lang="zh">控件基类：状态、主题快照、高度过渡</span><span data-lang="en">Control base: state, style snapshot, elevation transition</span></td></tr>
+    <tr><td><code>xgui/Theme.h</code></td><td><code>SetNumber</code> / <code>GetColor</code> / <code>LoadXmlFile</code> / <code>ReloadXml</code> / <code>SetDark</code> / <code>Version</code></td><td><span data-lang="zh">三级级联的 token 仓库</span><span data-lang="en">Token store with three-level cascade</span></td></tr>
+    <tr><td><code>xgui/Panel.h</code></td><td>Panel / StackPanel / Grid / WrapPanel / Canvas</td><td><span data-lang="zh">父子布局地基与四个面板</span><span data-lang="en">Layout foundation plus four panels</span></td></tr>
+    <tr><td><code>xgui/Popup.h</code></td><td>PopupHost / 打开与关闭、锚点换算</td><td><span data-lang="zh">浮层托管：菜单、对话框、提示</span><span data-lang="en">Overlay host: menus, dialogs, tooltips</span></td></tr>
+    <tr><td><code>xgui/packs/Fluent2.h</code></td><td><code>ApplyFluent2(Theme&amp;)</code></td><td><span data-lang="zh">一次性写入整套 Fluent 2 预设值</span><span data-lang="en">Writes the whole Fluent 2 preset set</span></td></tr>
+    </tbody></table></div>
+    <pre data-file="src/main.cpp">Renderer r;
+r.InitWindow(hwnd);                 // DirectComposition 交换链，per-pixel alpha
+
+Theme theme;
+ApplyFluent2(theme);                // 只写 Origin::Preset；xml 与代码仍可覆盖
+theme.LoadXmlFile(L"theme.xml");    // 可选，放在 exe 旁边
+
+DrawList dl;
+// 每帧：Reset → Measure → Arrange → Paint → Draw → Present</pre>
+    <h2 id="build"><span data-lang="zh">构建与集成</span><span data-lang="en">Build and integration</span></h2>
+    <pre data-file="powershell">cmake -S . -B .build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build .build</pre>
+    <div class="table-wrap">
+    <table>
+    <thead><tr>
+    <th><span data-lang="zh">target</span><span data-lang="en">target</span></th>
+    <th><span data-lang="zh">产物</span><span data-lang="en">Output</span></th>
+    </tr></thead>
+    <tbody>
+    <tr><td><code>xgui</code></td><td><span data-lang="zh">静态库（<code>-DXGUI_BUILD_SHARED=ON</code> 出 DLL）</span><span data-lang="en">Static library (<code>-DXGUI_BUILD_SHARED=ON</code> for a DLL)</span></td></tr>
+    <tr><td><code>xguifluent2</code></td><td><span data-lang="zh">Fluent 2 预设包，独立编译单元</span><span data-lang="en">Fluent 2 preset pack, separate translation unit</span></td></tr>
+    <tr><td><code>XGUIGallery</code></td><td><span data-lang="zh">组件画廊，十页，F1–F10 切页</span><span data-lang="en">Component gallery, ten pages, F1–F10</span></td></tr>
+    <tr><td><code>XGUIDemo</code></td><td><span data-lang="zh">卡片网格 + 悬停抬升的最小演示</span><span data-lang="en">Minimal demo: card grid with hover lift</span></td></tr>
+    </tbody></table></div>
+    <div class="table-wrap">
+    <table>
+    <thead><tr>
+    <th><span data-lang="zh">选项 / 链接</span><span data-lang="en">Option / link</span></th>
+    <th><span data-lang="zh">取值</span><span data-lang="en">Value</span></th>
+    </tr></thead>
+    <tbody>
+    <tr><td><code>XGUI_BUILD_SHARED</code></td><td><span data-lang="zh">ON 出 DLL，默认 OFF</span><span data-lang="en">ON builds a DLL; OFF by default</span></td></tr>
+    <tr><td><code>XGUI_BUILD_DEMO</code></td><td><span data-lang="zh">是否编译两个演示程序</span><span data-lang="en">Whether to build the two demos</span></td></tr>
+    <tr><td><code>XGUI_STATIC_RUNTIME</code></td><td><span data-lang="zh">ON 使用 <code>/MT</code></span><span data-lang="en">ON switches to <code>/MT</code></span></td></tr>
+    <tr><td><code>XGUI_FLUENT_ICON_DIR</code></td><td><span data-lang="zh">官方图标字体目录；不给则回落 Segoe MDL2 / UI Symbol</span><span data-lang="en">Official icon font directory; falls back to Segoe MDL2 / UI Symbol</span></td></tr>
+    <tr><td><code>target_link_libraries</code></td><td><code>d2d1 d3d11 dxgi dwrite dcomp dwmapi windowscodecs imm32</code></td></tr>
+    </tbody></table></div>
+    <h2 id="selfcheck"><span data-lang="zh">自检工具</span><span data-lang="en">Self-check tools</span></h2>
+    <p data-lang="zh">这个工程没有单元测试框架，取而代之的是一组「能自己跑、能断言、能出图」的可执行文件，全部不创建窗口，CI 或无桌面环境也能跑。改完代码先跑一遍，比肉眼盯窗口快。</p>
+    <p data-lang="en">There is no unit-test framework; instead a set of executables that run themselves, assert and produce images — none create a window, so they work in CI or headless. Running them beats staring at a window.</p>
+    <div class="table-wrap">
+    <table>
+    <thead><tr>
+    <th><span data-lang="zh">工具</span><span data-lang="en">Tool</span></th>
+    <th><span data-lang="zh">检查什么</span><span data-lang="en">What it checks</span></th>
+    </tr></thead>
+    <tbody>
+    <tr><td><code>XGUIRenderCheck</code></td><td><span data-lang="zh">离屏画一帧出 PNG；校验 Type Ramp 行盒、圆角规则、曲线端点与单调性</span><span data-lang="en">Renders one off-screen frame to PNG; validates type-ramp line boxes, radius rules, curve endpoints and monotonicity</span></td></tr>
+    <tr><td><code>XGUIDamageCheck</code></td><td><span data-lang="zh">逐帧比对局部重绘与整帧重绘，逐像素必须一致</span><span data-lang="en">Compares partial vs full repaints per frame, pixel-exact</span></td></tr>
+    <tr><td><code>XGUIThemeCheck</code></td><td><span data-lang="zh">35 项断言：级联优先级、xml 覆盖、代码压制告警、热重载、坏 token 隔离</span><span data-lang="en">35 assertions: cascade order, xml override, code shadowing warnings, hot reload, bad-token isolation</span></td></tr>
+    <tr><td><code>XGUISectionProbe</code></td><td><span data-lang="zh">离屏 40 段，验证虚拟化实例数恒定为视口容量、锚点换算正确</span><span data-lang="en">40 off-screen sections verifying instance count equals viewport capacity and anchor maths</span></td></tr>
+    <tr><td><code>XGUILayoutCheck</code></td><td><span data-lang="zh">45 条布局断言：StackPanel / Grid 轨道与跨列 / WrapPanel 换行 / Canvas 原点 / 嵌套坐标</span><span data-lang="en">45 layout assertions across StackPanel, Grid tracks and spans, WrapPanel wrapping, Canvas origin, nested coordinates</span></td></tr>
+    <tr><td><code>XGUIAccent</code></td><td><span data-lang="zh">主色派生副色并标注 WCAG 对比度（<code>--xml</code> / <code>--dark</code> / <code>--code</code> 三种输出）</span><span data-lang="en">Derives accents from a base colour and reports WCAG contrast (<code>--xml</code> / <code>--dark</code> / <code>--code</code>)</span></td></tr>
+    </tbody></table></div>
+    <pre data-file="powershell">$env:XGUI_SHOT_PAGE='2'; $env:XGUI_SHOT_HIDDEN='1'; $env:XGUI_SHOT_BENCH='200'
+$env:XGUI_SHOT_BENCH_FILE='.build\bench.txt'
+.\XGUIGallery.exe
+# page=2 controls=4 frames=200 avg=4.1ms worst=18.8ms draw=3.1ms build=1.1ms</pre>
+    <h2 id="limits"><span data-lang="zh">已知边界</span><span data-lang="en">Known limits</span></h2>
+    <ul>
+    <li data-lang="zh"><strong>布局只做到一维和行列</strong>：RelativePanel、Viewbox、VariableSizedWrapGrid 未做；子控件没有通用对齐属性，只有 Grid 的 <code>SetCellStretch</code>。</li>
+        <li data-lang="en"><strong>Layout is one-dimensional plus rows/columns</strong>: RelativePanel, Viewbox and VariableSizedWrapGrid are missing; children have no generic alignment, only Grid’s <code>SetCellStretch</code>.</li>
+    <li data-lang="zh"><strong>无障碍只有元数据</strong>（role / name / value / state / rect），UIA Provider 还没接。</li>
+        <li data-lang="en"><strong>Accessibility is metadata only</strong> (role / name / value / state / rect); the UIA provider is not wired.</li>
+    <li data-lang="zh"><strong>TabView / TreeView / CommandBar / GridView / FlipView 未做</strong>——清单里标「待做」的就是真的没有。</li>
+        <li data-lang="en"><strong>TabView / TreeView / CommandBar / GridView / FlipView do not exist</strong> — “to do” in the list means missing.</li>
+    <li data-lang="zh"><strong>TextBlock 只有单行省略</strong>，多行 <code>maxLines</code> 截断没做；Image 没有 NineGrid。</li>
+        <li data-lang="en"><strong>TextBlock only ellipsises a single line</strong>; multi-line <code>maxLines</code> truncation and Image NineGrid are absent.</li>
+    <li data-lang="zh"><strong>浮层阴影是八层同心圆角自绘</strong>：1:1 下够用，放大三倍能看出台阶。</li>
+        <li data-lang="en"><strong>Popup shadows are eight concentric rounded layers</strong>: fine at 1:1, visibly stepped at 3×.</li>
+    </ul>
+    <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
+    <ul>
+    <li data-lang="zh"><a href="index.html">说明：定位与技术栈</a></li>
+        <li data-lang="en"><a href="index.html">Overview: positioning and stack</a></li>
+    <li data-lang="zh"><a href="reference.html">参考：命令层、主题、材质与动效</a></li>
+        <li data-lang="en"><a href="reference.html">Reference: commands, theme, materials and motion</a></li>
+    <li data-lang="zh"><a href="../xgstudio-cpp-ui/development.html">对照：上一代 cpp-UI 的开发页</a></li>
+        <li data-lang="en"><a href="../xgstudio-cpp-ui/development.html">Compare: the previous cpp-UI development page</a></li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

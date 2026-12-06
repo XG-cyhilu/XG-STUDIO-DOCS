@@ -16,6 +16,15 @@
       group: { zh: '项目文档', en: 'Projects' },
       items: [
         {
+          href: 'projects/xgstudio-cpp-ui-pro/index.html',
+          zh: 'XGStudio-cpp-UI-Pro', en: 'XGStudio-cpp-UI-Pro',
+          children: [
+            { href: 'projects/xgstudio-cpp-ui-pro/index.html', zh: '说明', en: 'Overview' },
+            { href: 'projects/xgstudio-cpp-ui-pro/reference.html', zh: '参考', en: 'Reference' },
+            { href: 'projects/xgstudio-cpp-ui-pro/development.html', zh: '开发', en: 'Development' }
+          ]
+        },
+        {
           href: 'projects/xgstudio-cpp-ui/index.html',
           zh: 'XGStudio-cpp-UI', en: 'XGStudio-cpp-UI',
           children: [
@@ -40,6 +49,51 @@
             { href: 'projects/void-craft-launcher/index.html', zh: '说明', en: 'Overview' },
             { href: 'projects/void-craft-launcher/reference.html', zh: '参考', en: 'Reference' },
             { href: 'projects/void-craft-launcher/development.html', zh: '开发', en: 'Development' }
+          ]
+        },
+        {
+          href: 'projects/gitforge/index.html',
+          zh: 'GitForge', en: 'GitForge',
+          children: [
+            { href: 'projects/gitforge/index.html', zh: '说明', en: 'Overview' },
+            { href: 'projects/gitforge/reference.html', zh: '参考', en: 'Reference' },
+            { href: 'projects/gitforge/development.html', zh: '开发', en: 'Development' }
+          ]
+        },
+        {
+          href: 'projects/bitflow/index.html',
+          zh: 'BitFlow', en: 'BitFlow',
+          children: [
+            { href: 'projects/bitflow/index.html', zh: '说明', en: 'Overview' },
+            { href: 'projects/bitflow/reference.html', zh: '参考', en: 'Reference' },
+            { href: 'projects/bitflow/development.html', zh: '开发', en: 'Development' }
+          ]
+        },
+        {
+          href: 'projects/intensity-downloader/index.html',
+          zh: 'Intensity Downloader', en: 'Intensity Downloader',
+          children: [
+            { href: 'projects/intensity-downloader/index.html', zh: '说明', en: 'Overview' },
+            { href: 'projects/intensity-downloader/reference.html', zh: '参考', en: 'Reference' },
+            { href: 'projects/intensity-downloader/development.html', zh: '开发', en: 'Development' }
+          ]
+        },
+        {
+          href: 'projects/fileindexer/index.html',
+          zh: 'FileIndexer', en: 'FileIndexer',
+          children: [
+            { href: 'projects/fileindexer/index.html', zh: '说明', en: 'Overview' },
+            { href: 'projects/fileindexer/reference.html', zh: '参考', en: 'Reference' },
+            { href: 'projects/fileindexer/development.html', zh: '开发', en: 'Development' }
+          ]
+        },
+        {
+          href: 'projects/gitpulse/index.html',
+          zh: 'GitPulse', en: 'GitPulse',
+          children: [
+            { href: 'projects/gitpulse/index.html', zh: '说明', en: 'Overview' },
+            { href: 'projects/gitpulse/reference.html', zh: '参考', en: 'Reference' },
+            { href: 'projects/gitpulse/development.html', zh: '开发', en: 'Development' }
           ]
         }
       ]
@@ -132,7 +186,7 @@
         '</a>' +
         '<nav class="header-nav" aria-label="' + L({ zh: '主导航', en: 'Main navigation' }) + '">' +
           '<a href="' + hrefFor('index.html') + '">' + L(LABELS.home) + '</a>' +
-          '<a href="' + hrefFor('projects/xgstudio-cpp-ui/index.html') + '">' + L(LABELS.projects) + '</a>' +
+          '<a href="' + hrefFor('projects/xgstudio-cpp-ui-pro/index.html') + '">' + L(LABELS.projects) + '</a>' +
           '<a href="' + hrefFor('general/quick-start.html') + '">' + L(LABELS.general) + '</a>' +
           '<a href="' + hrefFor('general/licensing.html') + '">' + L(LABELS.licenses) + '</a>' +
         '</nav>' +
@@ -157,18 +211,40 @@
       '</div>' +
       '<noscript><div style="padding:10px 24px;font-size:13px;background:var(--surface);border-top:1px solid var(--line)">' +
         '<a href="' + hrefFor('index.html') + '">Home</a> · ' +
+        '<a href="' + hrefFor('projects/xgstudio-cpp-ui-pro/index.html') + '">XGStudio-cpp-UI-Pro</a> · ' +
         '<a href="' + hrefFor('projects/xgstudio-cpp-ui/index.html') + '">XGStudio-cpp-UI</a> · ' +
         '<a href="' + hrefFor('projects/xgstudio-cpp-core/index.html') + '">XGStudio-cpp-Core</a> · ' +
         '<a href="' + hrefFor('projects/void-craft-launcher/index.html') + '">Void Craft Launcher</a> · ' +
+        '<a href="' + hrefFor('projects/gitforge/index.html') + '">GitForge</a> · ' +
+        '<a href="' + hrefFor('projects/bitflow/index.html') + '">BitFlow</a> · ' +
+        '<a href="' + hrefFor('projects/intensity-downloader/index.html') + '">Intensity Downloader</a> · ' +
+        '<a href="' + hrefFor('projects/fileindexer/index.html') + '">FileIndexer</a> · ' +
+        '<a href="' + hrefFor('projects/gitpulse/index.html') + '">GitPulse</a> · ' +
         '<a href="' + hrefFor('general/quick-start.html') + '">Quick Start</a> · ' +
         '<a href="' + hrefFor('general/licensing.html') + '">Licenses</a>' +
       '</div></noscript>';
   }
 
   /* ---------------- sidebar tree ---------------- */
+  var OPEN_KEY = 'xgdocs-open';
+
+  function openBranches() {
+    try {
+      var raw = localStorage.getItem(OPEN_KEY);
+      if (!raw) return null;
+      var list = JSON.parse(raw);
+      return Array.isArray(list) ? list : null;
+    } catch (e) { return null; }
+  }
+
+  function saveOpenBranches(list) {
+    try { localStorage.setItem(OPEN_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+
   function renderSidebar() {
     var el = document.getElementById('site-sidebar');
     if (!el) return;
+    var saved = openBranches();
     var html = '';
     NAV.forEach(function (g) {
       html += '<div class="side-group"><p class="side-title">' + L(g.group) + '</p>';
@@ -179,16 +255,30 @@
         var attrs = it.external
           ? ' target="_blank" rel="noopener"'
           : (isActive(it.href) ? ' aria-current="page"' : '');
-        html += '<a class="' + cls + '" href="' + hrefFor(it.href) + '"' + attrs + '>' +
-          L(it) + '</a>';
-        if (kids.length) {
-          html += '<div class="side-sub">';
-          kids.forEach(function (c) {
-            html += '<a class="side-link" href="' + hrefFor(c.href) + '"' +
-              (isActive(c.href) ? ' aria-current="page"' : '') + '>' + L(c) + '</a>';
-          });
-          html += '</div>';
+        var open = kids.length
+          ? (branchActive || (saved ? saved.indexOf(it.href) !== -1 : false))
+          : false;
+
+        if (!kids.length) {
+          html += '<a class="' + cls + '" href="' + hrefFor(it.href) + '"' + attrs + '>' + L(it) + '</a>';
+          return;
         }
+
+        html += '<div class="side-item' + (open ? ' open' : '') + '">' +
+          '<div class="side-row">' +
+            '<a class="' + cls + '" href="' + hrefFor(it.href) + '"' + attrs + '>' + L(it) + '</a>' +
+            '<button class="branch-toggle" type="button" data-action="toggle-branch" data-branch="' + it.href + '"' +
+              ' aria-expanded="' + (open ? 'true' : 'false') + '"' +
+              ' aria-label="' + L({ zh: '展开或收起', en: 'Expand or collapse' }) + '">' +
+              '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>' +
+            '</button>' +
+          '</div>' +
+          '<div class="side-sub">';
+        kids.forEach(function (c) {
+          html += '<a class="side-link" href="' + hrefFor(c.href) + '"' +
+            (isActive(c.href) ? ' aria-current="page"' : '') + '>' + L(c) + '</a>';
+        });
+        html += '</div></div>';
       });
       html += '</div>';
     });
@@ -358,6 +448,19 @@
     }
     if (action === 'toggle-nav') {
       document.body.classList.toggle('nav-open');
+      return;
+    }
+    if (action === 'toggle-branch') {
+      var item = target.closest('.side-item');
+      if (!item) return;
+      var opened = item.classList.toggle('open');
+      target.setAttribute('aria-expanded', opened ? 'true' : 'false');
+      var href = target.getAttribute('data-branch');
+      var list = openBranches() || [];
+      var at = list.indexOf(href);
+      if (opened && at === -1) list.push(href);
+      if (!opened && at !== -1) list.splice(at, 1);
+      saveOpenBranches(list);
       return;
     }
     if (action === 'copy') {

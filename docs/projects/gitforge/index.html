@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="GitForge · 说明" data-en="GitForge · Overview">GitForge · 说明</title>
+<meta name="description" content="GitForge 项目说明：中文 Git 客户端，C++ + WebView2 + libgit2。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>GitForge</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">说明</span><span data-lang="en">Overview</span>
+    </p>
+
+    <h1><span data-lang="zh">项目说明</span><span data-lang="en">Project Overview</span></h1>
+    <p class="sub" data-lang="zh">GitForge 是 C++ + WebView2 的 Git 图形客户端，Git 操作由 libgit2 静态链接直接完成，界面为原生 HTML/CSS/JS，全中文，GPL-3.0。</p>
+    <p class="sub" data-lang="en">GitForge is a C++ + WebView2 Git client: libgit2 is statically linked and performs every Git operation, the UI is plain HTML/CSS/JS, entirely in Chinese, GPL-3.0.</p>
+    <div class="doc-meta"><span class="chip">C++</span><span class="chip">WebView2</span><span class="chip">libgit2 1.9.1</span><span class="chip">Fluent 2</span><span class="chip">GPL-3.0</span></div>
+
+    <h2 id="what"><span data-lang="zh">这是什么</span><span data-lang="en">What it is</span></h2>
+    <p data-lang="zh">GitForge 是一个面向中文用户的 Git 图形客户端：一份 C++ 可执行文件加一个 WebView2 页面，Git 操作全部由 libgit2 直接完成，<strong>不依赖系统里装的 Git</strong>。</p>
+    <p data-lang="en">GitForge is a Git GUI client for Chinese-speaking users: one C++ executable plus a WebView2 page, with every Git operation performed by libgit2 — <strong>no dependency on a system Git installation</strong>.</p>
+    <p data-lang="zh">界面是原生 HTML / CSS / JS，不引入任何前端框架；C++ 侧只做三件事：托管 WebView2、收发 JSON 消息、封装 libgit2。功能对齐 GitHub Desktop 的核心体验，但体积更小、文案全中文。</p>
+    <p data-lang="en">The UI is plain HTML / CSS / JS with no front-end framework; the C++ side does three things: host WebView2, exchange JSON messages, wrap libgit2. Feature-wise it covers the core GitHub Desktop workflow, with smaller binaries and a fully Chinese interface.</p>
+    <h2 id="features"><span data-lang="zh">功能</span><span data-lang="en">Features</span></h2>
+    <ul>
+    <li data-lang="zh"><strong>仓库管理</strong>：打开本地仓库、初始化、克隆远程仓库、最近打开列表。</li>
+        <li data-lang="en"><strong>Repositories</strong>: open, init, clone and a recent list.</li>
+    <li data-lang="zh"><strong>变更与暂存</strong>：未暂存 / 已暂存分区，勾选即暂存，支持全部暂存与全部取消。</li>
+        <li data-lang="en"><strong>Changes</strong>: unstaged and staged sections, tick to stage, stage-all and unstage-all.</li>
+    <li data-lang="zh"><strong>差异对比</strong>：行级高亮，新增绿、删除红、块头蓝，带行号。</li>
+        <li data-lang="en"><strong>Diff</strong>: line-level highlighting with green additions, red deletions, blue hunk headers and line numbers.</li>
+    <li data-lang="zh"><strong>提交</strong>：摘要 + 描述，Ctrl+Enter 提交，提交前校验身份配置。</li>
+        <li data-lang="en"><strong>Commit</strong>: summary and body, Ctrl+Enter, identity validated first.</li>
+    <li data-lang="zh"><strong>历史</strong>：作者、时间、短哈希；点开看完整提交信息与逐文件差异。</li>
+        <li data-lang="en"><strong>History</strong>: author, date, short hash; expand for the full message and per-file diff.</li>
+    <li data-lang="zh"><strong>分支</strong>：列表、切换、新建并切换。</li>
+        <li data-lang="en"><strong>Branches</strong>: list, checkout, create-and-checkout.</li>
+    <li data-lang="zh"><strong>同步</strong>：抓取 / 拉取（快进与合并）/ 推送，GitHub 用户名 + Personal Access Token 认证。</li>
+        <li data-lang="en"><strong>Sync</strong>: fetch, pull (fast-forward or merge) and push, authenticated with a GitHub username + PAT.</li>
+    <li data-lang="zh"><strong>撤销</strong>：已跟踪文件还原、新增文件删除（二次确认）。</li>
+        <li data-lang="en"><strong>Discard</strong>: restore tracked files, delete untracked ones, with confirmation.</li>
+    </ul>
+    <h2 id="stack"><span data-lang="zh">技术栈</span><span data-lang="en">Technology stack</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr>
+    <th><span data-lang="zh">方面</span><span data-lang="en">Aspect</span></th>
+    <th><span data-lang="zh">选型</span><span data-lang="en">Choice</span></th>
+    <th><span data-lang="zh">说明</span><span data-lang="en">Notes</span></th>
+    </tr></thead>
+    <tbody>
+    <tr><td><span data-lang="zh">语言</span><span data-lang="en">Language</span></td><td>C++</td><td><span data-lang="zh">Win32 宿主与引擎封装</span><span data-lang="en">Win32 host and engine wrapper</span></td></tr>
+    <tr><td><span data-lang="zh">渲染</span><span data-lang="en">Rendering</span></td><td>WebView2</td><td><span data-lang="zh">系统自带 Edge 内核，不打包浏览器</span><span data-lang="en">System Edge runtime, no bundled browser</span></td></tr>
+    <tr><td><span data-lang="zh">Git</span><span data-lang="en">Git</span></td><td>libgit2 1.9.1</td><td><span data-lang="zh">静态链接进 exe</span><span data-lang="en">Statically linked into the exe</span></td></tr>
+    <tr><td><span data-lang="zh">通信</span><span data-lang="en">Messaging</span></td><td>WebView2 postMessage + JSON</td><td><span data-lang="zh">nlohmann/json 单头文件</span><span data-lang="en">nlohmann/json, header only</span></td></tr>
+    <tr><td><span data-lang="zh">界面规范</span><span data-lang="en">Design</span></td><td>Microsoft Fluent 2</td><td><span data-lang="zh">8 px 圆角、亚克力工具栏、亮暗跟随系统</span><span data-lang="en">8 px radii, acrylic toolbar, light/dark follows the system</span></td></tr>
+    <tr><td><span data-lang="zh">构建</span><span data-lang="en">Build</span></td><td>CMake + build.ps1</td><td><span data-lang="zh">自动拉依赖后编译</span><span data-lang="en">Fetches dependencies, then builds</span></td></tr>
+    <tr><td><span data-lang="zh">许可</span><span data-lang="en">License</span></td><td>GPL-3.0</td><td></td></tr>
+    </tbody></table></div>
+    <h2 id="interface"><span data-lang="zh">界面结构</span><span data-lang="en">Interface</span></h2>
+    <p data-lang="zh">单窗口，左侧一条窄导航，右侧按上下文切换四种视图：<strong>变更</strong>（文件列表 + 差异面板）、<strong>历史</strong>（提交列表 + 选中提交的详情）、<strong>分支</strong>（分支胶囊与列表），以及<strong>设置</strong>。顶栏常驻「抓取 / 拉取 / 推送」三个动作和当前分支胶囊。</p>
+    <p data-lang="en">A single window: a narrow navigation rail on the left, and four context views on the right — <strong>Changes</strong> (file list plus diff pane), <strong>History</strong> (commit list plus detail), <strong>Branches</strong> (branch pill and list) and <strong>Settings</strong>. The top bar always carries fetch / pull / push and the current branch pill.</p>
+    <div class="diagram"><div class="row"><span class="node acc">顶栏</span><span class="arrow">抓取 · 拉取 · 推送 · 分支胶囊</span></div><div class="row"><span class="node">左侧导航</span><span class="node">变更</span><span class="node">历史</span><span class="node">分支</span><span class="node">设置</span></div><div class="row"><span class="node">文件列表</span><span class="arrow">→</span><span class="node">差异面板（行级高亮）</span></div><div class="cap"><span data-lang="zh">窗口只有一栏内容区，不使用多标签页；分支靠胶囊切换，减少一次跳转。</span><span data-lang="en">One content column, no tabs; branches switch through the pill to save a navigation step.</span></div></div>
+    <p data-lang="zh">外部改动（编辑器保存、命令行提交）后，窗口重新获得焦点或每隔几秒会自动刷新变更列表——没有文件监听器，只是一个轻量的定时与焦点触发。</p>
+    <p data-lang="en">After external edits (editor saves, CLI commits) the change list refreshes when the window regains focus or every few seconds — there is no file watcher, just a lightweight timer plus focus trigger.</p>
+    <h2 id="limits"><span data-lang="zh">已知限制</span><span data-lang="en">Known limits</span></h2>
+    <ul>
+    <li data-lang="zh">只支持 https 远程；SSH 需要自行配密钥，当前版本未接入。</li>
+        <li data-lang="en">HTTPS remotes only; SSH is not wired in this version.</li>
+    <li data-lang="zh">拉取遇到真实冲突不会自动解决，只提示手动处理。</li>
+        <li data-lang="en">Real merge conflicts are not resolved, only reported.</li>
+    <li data-lang="zh">大仓库首次克隆只显示忙碌状态，没有进度百分比。</li>
+        <li data-lang="en">First clone of a large repo shows a busy state, not a percentage.</li>
+    <li data-lang="zh">仅提供 Windows x64 版本。</li>
+        <li data-lang="en">Windows x64 only.</li>
+    </ul>
+    <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
+    <ul>
+    <li data-lang="zh"><a href="reference.html">参考：消息桥、引擎封装与差异渲染</a></li>
+        <li data-lang="en"><a href="reference.html">Reference: message bridge, engine wrapper and diff rendering</a></li>
+    <li data-lang="zh"><a href="development.html">开发：目录、API 表、构建与数据文件</a></li>
+        <li data-lang="en"><a href="development.html">Development: layout, API table, build and data files</a></li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

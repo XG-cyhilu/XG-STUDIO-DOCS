@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="GitForge · 开发" data-en="GitForge · Development">GitForge · 开发</title>
+<meta name="description" content="GitForge 开发文档：目录结构、引擎 API、构建脚本与本机数据。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>GitForge</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">开发</span><span data-lang="en">Development</span>
+    </p>
+
+    <h1><span data-lang="zh">开发</span><span data-lang="en">Development</span></h1>
+    <p class="sub" data-lang="zh">给要改 GitForge 的人：三块代码各自负责什么、引擎暴露了哪些方法、build.ps1 会下载什么、状态文件放在哪。</p>
+    <p class="sub" data-lang="en">For anyone modifying GitForge: what each of the three code areas owns, which engine methods exist, what build.ps1 downloads, and where the state file lives.</p>
+    <div class="doc-meta"><span class="chip">CMake</span><span class="chip">build.ps1</span><span class="chip">libgit2</span><span class="chip">GPL-3.0</span></div>
+
+    <h2 id="stack"><span data-lang="zh">精确技术栈</span><span data-lang="en">Exact stack</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr>
+    <th><span data-lang="zh">项</span><span data-lang="en">Item</span></th>
+    <th><span data-lang="zh">值</span><span data-lang="en">Value</span></th>
+    </tr></thead>
+    <tbody>
+    <tr><td><span data-lang="zh">语言</span><span data-lang="en">Language</span></td><td>C++（MSVC，x64）</td></tr>
+    <tr><td><span data-lang="zh">编译器</span><span data-lang="en">Compiler</span></td><td>Visual Studio 2022，Windows SDK 10.0.26100+</td></tr>
+    <tr><td><span data-lang="zh">构建</span><span data-lang="en">Build</span></td><td>CMake 3.21+（VS 生成器），<code>build.ps1</code> 一键脚本</td></tr>
+    <tr><td>libgit2</td><td>v1.9.1，静态链接</td></tr>
+    <tr><td>WebView2</td><td>NuGet 最新稳定版 SDK，运行时由系统提供</td></tr>
+    <tr><td>JSON</td><td>nlohmann/json（单头文件，构建时下载）</td></tr>
+    <tr><td><span data-lang="zh">前端</span><span data-lang="en">Front end</span></td><td><span data-lang="zh">原生 HTML / CSS / JS，无构建链、无框架</span><span data-lang="en">Plain HTML / CSS / JS, no build step, no framework</span></td></tr>
+    <tr><td><span data-lang="zh">许可</span><span data-lang="en">License</span></td><td>GPL-3.0</td></tr>
+    </tbody></table></div>
+    <h2 id="tree"><span data-lang="zh">目录结构</span><span data-lang="en">Repository layout</span></h2>
+    <div class="tree-box"><pre>XG-STUDIO-GitForge/
+├─ backend/
+│  ├─ main.cpp          Win32 + WebView2 宿主、窗口与消息循环
+│  ├─ bridge.h/.cpp     JSON 消息桥（30 个动作的 if 链）
+│  └─ git_engine.h/.cpp libgit2 封装（33 KB，最重的一块）
+├─ frontend/
+│  ├─ index.html        界面结构
+│  ├─ css/style.css     Fluent 2 样式（21 KB）
+│  └─ js/app.js         路由、视图、diff 渲染（34 KB）
+├─ tools/selftest.cpp   引擎自检（GitForgeTest.exe）
+├─ third_party/         构建时自动下载，不入库
+├─ CMakeLists.txt
+├─ build.ps1            下载依赖 + 编译 + 拷贝前端资源
+└─ LICENSE              GPL-3.0</pre></div>
+    <h2 id="api"><span data-lang="zh">引擎接口</span><span data-lang="en">Engine API</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr>
+    <th><span data-lang="zh">方法</span><span data-lang="en">Method</span></th>
+    <th><span data-lang="zh">返回 / 作用</span><span data-lang="en">Returns / effect</span></th>
+    </tr></thead>
+    <tbody>
+    <tr><td><span data-lang="zh"><code>Open</code> / <code>Init</code> / <code>Clone</code></span><span data-lang="en">Open / Init / Clone</span></td><td><span data-lang="zh">打开、初始化、克隆仓库；失败抛异常</span><span data-lang="en">Open, init, clone; throws on failure</span></td></tr>
+    <tr><td><code>Status()</code></td><td><span data-lang="zh">分支、detached、ahead/behind、remoteUrl、变更列表</span><span data-lang="en">Branch, detached, ahead/behind, remoteUrl, changes</span></td></tr>
+    <tr><td><code>Diff(path, staged)</code></td><td><span data-lang="zh">逐行差异：origin、oldNo、newNo、text</span><span data-lang="en">Line diff: origin, oldNo, newNo, text</span></td></tr>
+    <tr><td><code>Stage</code> / <code>Unstage</code> / <code>Discard</code></td><td><span data-lang="zh">批量路径操作</span><span data-lang="en">Bulk path operations</span></td></tr>
+    <tr><td><code>Commit(summary, body)</code></td><td><span data-lang="zh">提交已暂存内容，返回新提交信息</span><span data-lang="en">Commits the index, returns the new commit</span></td></tr>
+    <tr><td><code>Branches</code> / <code>CreateBranch</code> / <code>Checkout</code></td><td><span data-lang="zh">分支列表、新建、切换</span><span data-lang="en">List, create, checkout</span></td></tr>
+    <tr><td><code>Log(limit, skip)</code> / <code>CommitDetail(rev)</code></td><td><span data-lang="zh">分页历史与单提交详情</span><span data-lang="en">Paged history and single-commit detail</span></td></tr>
+    <tr><td><code>Fetch</code> / <code>Pull</code> / <code>Push</code></td><td><span data-lang="zh">同步；凭据来自 <code>SetCredentials</code></span><span data-lang="en">Sync; credentials from <code>SetCredentials</code></span></td></tr>
+    <tr><td><code>UserConfig</code> / <code>SetUserConfig</code></td><td><span data-lang="zh">读写仓库级 user.name / user.email</span><span data-lang="en">Read/write repo-level user.name and user.email</span></td></tr>
+    </tbody></table></div>
+    <h2 id="build"><span data-lang="zh">构建</span><span data-lang="en">Build</span></h2>
+    <pre data-file="powershell">.\build.ps1            # 下载 nlohmann/json、WebView2 SDK、libgit2 v1.9.1，然后编译
+.\build.ps1 -Clean     # 清空 build 重新构建
+.\build.ps1 -Deps      # 只下载依赖，不编译</pre>
+    <pre data-file="powershell">cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+cmake --build build --config Release --parallel</pre>
+    <p data-lang="zh">产物在 <code>build\out\GitForge.exe</code>，前端资源同步复制到 <code>build\out\frontend</code>。脚本顶部的 <code>$vsPath</code> 默认指向 <code>D:\VisualStudio\2022</code>，路径不同需要改。</p>
+    <p data-lang="en">Output lands in <code>build\out\GitForge.exe</code> with assets copied to <code>build\out\frontend</code>. <code>$vsPath</code> at the top of the script defaults to <code>D:\VisualStudio\2022</code>.</p>
+    <pre data-file="powershell">.\build\out\GitForge.exe D:\Projects\my-repo    # 带仓库路径启动，直接进入</pre>
+    <h2 id="data"><span data-lang="zh">本机数据</span><span data-lang="en">Local data</span></h2>
+    <div class="kv">
+    <dt><span data-lang="zh">状态文件</span><span data-lang="en">State file</span></dt>
+    <dd><span data-lang="zh"><code>%APPDATA%\GitForge\state.json</code></span><span data-lang="en"><code>%APPDATA%\GitForge\state.json</code></span></dd>
+    <dt><span data-lang="zh">内容</span><span data-lang="en">Contents</span></dt>
+    <dd><span data-lang="zh"><span data-lang="zh">最近仓库、GitHub 用户名与 Token、默认提交身份</span><span data-lang="en">Recent repositories, GitHub user and token, default identity</span></span><span data-lang="en"><span data-lang="zh">同上</span><span data-lang="en">Same as left</span></span></dd>
+    <dt><span data-lang="zh">WebView2 缓存</span><span data-lang="en">WebView2 cache</span></dt>
+    <dd><span data-lang="zh"><span data-lang="zh">程序目录下 <code>WebView2Data\</code></span><span data-lang="en"><code>WebView2Data\</code> next to the exe</span></span><span data-lang="en"><span data-lang="zh">同上</span><span data-lang="en">Same as left</span></span></dd>
+    <dt><span data-lang="zh">Token 存放</span><span data-lang="en">Token storage</span></dt>
+    <dd><span data-lang="zh"><span data-lang="zh">明文，仅本机使用，不上传</span><span data-lang="en">Plain text, local only, never uploaded</span></span><span data-lang="en"><span data-lang="zh">同上</span><span data-lang="en">Same as left</span></span></dd>
+    </div>
+    <h2 id="limits"><span data-lang="zh">边界与后续</span><span data-lang="en">Limits and next steps</span></h2>
+    <ul>
+    <li data-lang="zh">https 之外的远程协议未接入；SSH 需要 libgit2 的凭据回调，尚未实现。</li>
+        <li data-lang="en">Remote protocols beyond HTTPS are not wired; SSH needs a libgit2 credential callback and is not implemented.</li>
+    <li data-lang="zh">冲突解决只提示，不提供三方合并界面。</li>
+        <li data-lang="en">Conflicts are reported only; no three-way merge UI.</li>
+    <li data-lang="zh">克隆没有进度回调，只有忙碌态。</li>
+        <li data-lang="en">Clone has no progress callback, only a busy state.</li>
+    </ul>
+    <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
+    <ul>
+    <li data-lang="zh"><a href="index.html">说明：功能与技术栈</a></li>
+        <li data-lang="en"><a href="index.html">Overview: features and stack</a></li>
+    <li data-lang="zh"><a href="reference.html">参考：消息桥与引擎实现</a></li>
+        <li data-lang="en"><a href="reference.html">Reference: bridge and engine internals</a></li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

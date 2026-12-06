@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="GitForge · 参考" data-en="GitForge · Reference">GitForge · 参考</title>
+<meta name="description" content="GitForge 参考：三层结构、libgit2 封装、消息协议与差异渲染。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>GitForge</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">参考</span><span data-lang="en">Reference</span>
+    </p>
+
+    <h1><span data-lang="zh">参考</span><span data-lang="en">Reference</span></h1>
+    <p class="sub" data-lang="zh">这一页讲 GitForge 内部怎么跑：页面消息如何变成 Git 操作、引擎为什么只返回 JSON、差异显示为什么不需要前端 diff。</p>
+    <p class="sub" data-lang="en">This page explains how GitForge works inside: how a page message becomes a Git operation, why the engine only returns JSON, and why the diff view needs no front-end diff.</p>
+    <div class="doc-meta"><span class="chip">libgit2</span><span class="chip">postMessage</span><span class="chip">JSON</span><span class="chip">diff</span></div>
+
+    <h2 id="arch"><span data-lang="zh">三层结构</span><span data-lang="en">Three layers</span></h2>
+    <p data-lang="zh">整个程序只有一份 exe：<code>main.cpp</code> 负责窗口与 WebView2 宿主，<code>bridge</code> 把页面消息翻译成动作，<code>git_engine</code> 是 libgit2 的薄封装，所有路径以 UTF-8 进出。</p>
+    <p data-lang="en">The program is a single exe: <code>main.cpp</code> owns the window and the WebView2 host, <code>bridge</code> translates page messages into actions, and <code>git_engine</code> is a thin libgit2 wrapper with UTF-8 paths throughout.</p>
+    <div class="diagram"><div class="row"><span class="node acc">frontend/app.js</span><span class="arrow">postMessage {id, action, payload}</span><span class="node">bridge.cpp</span><span class="arrow">→</span><span class="node">git_engine.cpp</span><span class="arrow">→</span><span class="node">libgit2</span></div><div class="row"><span class="node">bridge.cpp</span><span class="arrow">PostWebMessageAsJson {id, ok, data}</span><span class="node acc">前端回调</span></div><div class="cap"><span data-lang="zh">请求带自增 id，回包按 id 唤醒前端 Promise；同一时刻只有一个仓库处于打开状态。</span><span data-lang="en">Requests carry an incrementing id; replies wake the matching Promise. Only one repository is open at a time.</span></div></div>
+    <h2 id="engine"><span data-lang="zh">引擎：薄封装</span><span data-lang="en">Engine: a thin wrapper</span></h2>
+    <p data-lang="zh">引擎是进程内单例，暴露的是「动作」而不是「对象」：每个方法直接返回可以直接序列化的 JSON，前端不需要理解 libgit2 的句柄与生命周期，也不需要二次拼装。</p>
+    <p data-lang="en">The engine is an in-process singleton exposing actions rather than objects: each method returns JSON ready to serialise, so the front end never handles libgit2 handles or lifetimes.</p>
+    <pre data-file="backend/git_engine.h">class Engine {
+public:
+    static Engine&amp; Get();
+    void Open(const std::string&amp; path);            // 失败抛异常
+    void Init(const std::string&amp; path);
+    void Clone(const std::string&amp; url, const std::string&amp; path);
+    void SetCredentials(const std::string&amp; user, const std::string&amp; token);
+
+    nlohmann::json Status();                       // 分支、ahead/behind、变更列表
+    nlohmann::json Diff(const std::string&amp; path, bool staged);
+    void Stage(const std::vector&lt;std::string&gt;&amp;);
+    void Unstage(const std::vector&lt;std::string&gt;&amp;);
+    void Discard(const std::vector&lt;std::string&gt;&amp;);
+    nlohmann::json Commit(const std::string&amp; summary, const std::string&amp; body);
+    nlohmann::json Branches();
+    nlohmann::json Log(int limit, int skip);
+    nlohmann::json Fetch();  nlohmann::json Pull();  nlohmann::json Push();
+};</pre>
+    <p data-lang="zh"><code>Status()</code> 一次调用把分支名、是否 detached、ahead / behind、远端地址和变更列表全部算完，前端一次刷新只发一个请求。</p>
+    <p data-lang="en"><code>Status()</code> computes branch name, detached state, ahead / behind, remote URL and the change list in one call, so a UI refresh costs a single request.</p>
+    <pre data-file="backend/git_engine.cpp (simplified)">nlohmann::json Engine::Status() {
+    git_repository* repo = Repo(repo_);
+    nlohmann::json out;
+    out["branch"] = HeadBranchName(repo);
+    out["detached"] = git_repository_head_detached(repo) == 1;
+
+    // ahead / behind：只有存在 upstream 时才算
+    git_reference* head = nullptr;
+    if (git_repository_head(&amp;head, repo) == 0) {
+        git_reference* upstream = nullptr;
+        if (git_branch_upstream(&amp;upstream, head) == 0) {
+            git_oid a, b;
+            git_reference_name_to_id(&amp;a, repo, git_reference_name(head));
+            git_reference_name_to_id(&amp;b, repo, git_reference_name(upstream));
+            size_t ahead = 0, behind = 0;
+            git_graph_ahead_behind(&amp;ahead, &amp;behind, repo, &amp;a, &amp;b);
+            out["ahead"] = (int)ahead;
+            out["behind"] = (int)behind;
+            git_reference_free(upstream);
+        }
+        git_reference_free(head);
+    }
+
+    git_status_options opts = GIT_STATUS_OPTIONS_INIT;
+    opts.show  = GIT_STATUS_SHOW_INDEX_AND_WORKDIR;
+    opts.flags = GIT_STATUS_OPT_INCLUDE_UNTRACKED | GIT_STATUS_OPT_RECURSE_UNTRACKED_DIRS |
+                 GIT_STATUS_OPT_RENAMES_HEAD_TO_INDEX | GIT_STATUS_OPT_RENAMES_INDEX_TO_WORKDIR;
+    // …遍历 status list，把路径与状态码塞进 out["changes"]
+    return out;
+}</pre>
+    <h2 id="protocol"><span data-lang="zh">消息协议</span><span data-lang="en">Message protocol</span></h2>
+    <p data-lang="zh">动作名按前缀分组，前端只认字符串；后端是一条 <code>if</code> 链，新增动作不需要改协议层。参数一律从 <code>payload</code> 取值并带默认值，缺字段不会崩。</p>
+    <p data-lang="en">Action names are grouped by prefix and the front end only sees strings; the back end is a plain <code>if</code> chain, so a new action needs no protocol work. Arguments are read from <code>payload</code> with defaults, so missing fields do not crash.</p>
+    <div class="table-wrap">
+    <table>
+    <thead><tr>
+    <th><span data-lang="zh">前缀</span><span data-lang="en">Prefix</span></th>
+    <th><span data-lang="zh">动作</span><span data-lang="en">Actions</span></th>
+    </tr></thead>
+    <tbody>
+    <tr><td><code>app.*</code></td><td>version / startupRepo / pickFolder / openFolder / openUrl</td></tr>
+    <tr><td><code>state.*</code></td><td>get / setAuthor / setGithub / removeRecent</td></tr>
+    <tr><td><code>repo.*</code></td><td>open / init / clone / close / status / diff / stage / unstage / discard / commit / branches / createBranch / checkout / log / commitDetail / fetch / pull / push / config.get / config.set</td></tr>
+    </tbody></table></div>
+    <pre data-file="backend/bridge.cpp (simplified)">nlohmann::json Bridge::Dispatch(const std::string&amp; action, const nlohmann::json&amp; payload) {
+    auto&amp; engine = Engine::Get();
+
+    if (action == "repo.status")  return engine.Status();
+    if (action == "repo.diff")    return engine.Diff(payload.value("path", ""),
+                                                     payload.value("staged", false));
+    if (action == "repo.stage")   { engine.Stage(payload["paths"]); return Ok(); }
+    if (action == "repo.commit")  return engine.Commit(payload.value("summary", ""),
+                                                       payload.value("body", ""));
+    if (action == "repo.pull")    return engine.Pull();
+    // …
+    throw std::runtime_error("unknown action: " + action);
+}</pre>
+    <h2 id="diff"><span data-lang="zh">差异渲染</span><span data-lang="en">Diff rendering</span></h2>
+    <p data-lang="zh">前端不做 diff 算法：行级差异由 libgit2 算好，后端按行输出 <code>{origin, oldNo, newNo, text}</code>，前端只负责上色与虚拟滚动。新增行绿色、删除行红色、块头蓝色，行号两侧对齐。</p>
+    <p data-lang="en">The front end runs no diff algorithm: libgit2 computes the line diff and the back end emits <code>{origin, oldNo, newNo, text}</code> per line; the UI only colours and virtualises. Additions are green, deletions red, hunk headers blue, with aligned line numbers on both sides.</p>
+    <pre data-file="frontend/js/app.js (simplified)">function renderDiff(rows, host) {
+  const frag = document.createDocumentFragment();
+  for (const r of rows) {
+    const line = document.createElement('div');
+    line.className = 'diff-line ' + (r.origin === '+' ? 'add'
+                                   : r.origin === '-' ? 'del'
+                                   : r.origin === '@' ? 'hunk' : 'ctx');
+    line.innerHTML = '&lt;span class="no"&gt;' + (r.oldNo || '') + '&lt;/span&gt;' +
+                     '&lt;span class="no"&gt;' + (r.newNo || '') + '&lt;/span&gt;' +
+                     '&lt;span class="txt"&gt;&lt;/span&gt;';
+    line.lastChild.textContent = r.text;      // 不拼 HTML，避免源码被当标签
+    frag.appendChild(line);
+  }
+  host.replaceChildren(frag);
+}</pre>
+    <div class="note">
+      <p data-lang="zh">文本一律走 <code>textContent</code>，源码里的 <code>&lt;div&gt;</code> 不会被当成标签解析——这条在 diff 视图里尤其重要。</p>
+      <p data-lang="en">All text goes through <code>textContent</code> so a source line containing <code>&lt;div&gt;</code> is never parsed as markup — critical in a diff view.</p>
+    </div>
+    <h2 id="selftest"><span data-lang="zh">自检工具</span><span data-lang="en">Self-check tool</span></h2>
+    <p data-lang="zh"><code>tools/selftest.cpp</code> 编出 <code>GitForgeTest.exe</code>，脱离界面直接验证引擎封装：查看状态、暂存文件、打印历史、提交、同步。注意命令行传中文摘要会因控制台编码乱码，这是测试工具的限制。</p>
+    <p data-lang="en"><code>tools/selftest.cpp</code> builds <code>GitForgeTest.exe</code>, which exercises the engine without the UI: status, staging, log, commit and sync. Chinese commit summaries passed on the command line may garble due to console encoding — a limitation of the test tool only.</p>
+    <pre data-file="powershell">build\out\GitForgeTest.exe &lt;repo&gt;                 # 状态
+build\out\GitForgeTest.exe &lt;repo&gt; src/file.cpp     # 暂存指定文件
+build\out\GitForgeTest.exe &lt;repo&gt; --log            # 提交历史
+build\out\GitForgeTest.exe &lt;repo&gt; --sync fetch     # fetch | pull | push</pre>
+    <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
+    <ul>
+    <li data-lang="zh"><a href="index.html">说明：功能与技术栈</a></li>
+        <li data-lang="en"><a href="index.html">Overview: features and stack</a></li>
+    <li data-lang="zh"><a href="development.html">开发：目录、构建与 API</a></li>
+        <li data-lang="en"><a href="development.html">Development: layout, build and API</a></li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

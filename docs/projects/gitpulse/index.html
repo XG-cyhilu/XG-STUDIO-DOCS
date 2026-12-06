@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="GitPulse · 说明" data-en="GitPulse · Overview">GitPulse · 说明</title>
+<meta name="description" content="GitPulse 项目说明：GitHub 仓库指标与贡献热力图的每日快照面板。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>GitPulse</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">说明</span><span data-lang="en">Overview</span>
+    </p>
+
+    <h1><span data-lang="zh">项目说明</span><span data-lang="en">Project Overview</span></h1>
+    <p class="sub" data-lang="zh">GitPulse 是 Electron 桌面面板：每天抓一次 Star / Fork / Issue 与贡献热力图，本地逐日累积快照，原生 JS 绘制，无前端框架。</p>
+    <p class="sub" data-lang="en">GitPulse is an Electron desktop panel that captures stars, forks, issues and contribution heatmaps once a day, accumulating snapshots locally and drawing them with plain JS — no front-end framework.</p>
+    <div class="doc-meta"><span class="chip">Electron 45.5</span><span class="chip">Node.js</span><span class="chip">VanillaJS</span><span class="chip">Fluent 2</span><span class="chip">Apache-2.0</span></div>
+
+    <h2 id="what"><span data-lang="zh">这是什么</span><span data-lang="en">What it is</span></h2>
+    <p data-lang="zh">GitPulse 每天抓一次 GitHub 仓库的 Star、Fork、Issue 和作者的贡献热力图，把逐日累积的数据画成面板。它不追求实时，追求的是「历史留得下来」：同一天重复抓取只更新不追加，所以曲线上一天一个点。</p>
+    <p data-lang="en">GitPulse captures a repository’s stars, forks and issues plus an author’s contribution heatmap once a day and charts the accumulated history. It is not about being live but about keeping history: repeated captures on the same day update rather than append, so the curve gains one point per day.</p>
+    <p data-lang="zh">技术上是标准的 Electron 主进程 / 预加载 / 渲染进程三段：主进程负责网络、存储与定时，渲染进程是原生 HTML + JS，没有框架、没有打包器，样式直接用 Fluent 2 令牌。</p>
+    <p data-lang="en">Technically it is a standard Electron split — main, preload and renderer. The main process owns networking, storage and scheduling; the renderer is plain HTML and JS with no framework or bundler, styled directly with Fluent 2 tokens.</p>
+    <h2 id="features"><span data-lang="zh">功能</span><span data-lang="en">Features</span></h2>
+    <ul>
+    <li data-lang="zh"><strong>四个视图</strong>：概览（Star 走势、今日 / 7 天新增、仓库排行）、仓库（添加 / 移除）、贡献（一年热力图）、设置。</li>
+        <li data-lang="en"><strong>Four views</strong>: dashboard (star trend, today/7-day gains, ranking), repositories (add/remove), contributions (one-year heatmap) and settings.</li>
+    <li data-lang="zh"><strong>输入容错</strong>：填 <code>作者/仓库</code>、完整链接都能识别，自动截成 owner/repo。</li>
+        <li data-lang="en"><strong>Forgiving input</strong>: <code>owner/repo</code> or a full URL both work and are reduced to owner/repo.</li>
+    <li data-lang="zh"><strong>历史回填</strong>：有 Token 时用 stargazers 的 <code>starred_at</code> 回填历史 Star 曲线。</li>
+        <li data-lang="en"><strong>Backfill</strong>: with a token, the stargazers <code>starred_at</code> field reconstructs the past star curve.</li>
+    <li data-lang="zh"><strong>代理三选一</strong>：显式代理、跟随系统、镜像域名。</li>
+        <li data-lang="en"><strong>Three network modes</strong>: explicit proxy, follow the system, or a mirror base URL.</li>
+    <li data-lang="zh"><strong>定时抓取</strong>：按设定间隔检查，到点才跑，不空转。</li>
+        <li data-lang="en"><strong>Scheduled capture</strong>: checks on an interval and only runs when due.</li>
+    </ul>
+    <h2 id="stack"><span data-lang="zh">技术栈</span><span data-lang="en">Technology stack</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr>
+    <th><span data-lang="zh">方面</span><span data-lang="en">Aspect</span></th>
+    <th><span data-lang="zh">选型</span><span data-lang="en">Choice</span></th>
+    <th><span data-lang="zh">说明</span><span data-lang="en">Notes</span></th>
+    </tr></thead>
+    <tbody>
+    <tr><td>Electron</td><td>45.5.0</td><td><span data-lang="zh">唯一依赖（devDependency）</span><span data-lang="en">The only dependency (devDependency)</span></td></tr>
+    <tr><td><span data-lang="zh">主进程</span><span data-lang="en">Main</span></td><td>Node.js</td><td><span data-lang="zh">窗口、IPC、代理、定时</span><span data-lang="en">Window, IPC, proxy, scheduling</span></td></tr>
+    <tr><td><span data-lang="zh">渲染</span><span data-lang="en">Renderer</span></td><td><span data-lang="zh">原生 HTML / CSS / JS</span><span data-lang="en">Plain HTML / CSS / JS</span></td><td><span data-lang="zh">无框架、无构建</span><span data-lang="en">No framework, no build</span></td></tr>
+    <tr><td><span data-lang="zh">网络</span><span data-lang="en">Network</span></td><td><code>net.fetch</code></td><td><span data-lang="zh">走 Chromium 栈，吃系统代理与 PAC</span><span data-lang="en">Chromium stack, honours system proxy and PAC</span></td></tr>
+    <tr><td><span data-lang="zh">存储</span><span data-lang="en">Storage</span></td><td><code>%APPDATA%\gitpulse\gitpulse-store.json</code></td><td><span data-lang="zh">单文件 JSON，逐日快照</span><span data-lang="en">Single JSON file with daily snapshots</span></td></tr>
+    <tr><td><span data-lang="zh">许可</span><span data-lang="en">License</span></td><td>Apache-2.0</td><td></td></tr>
+    </tbody></table></div>
+    <h2 id="interface"><span data-lang="zh">界面</span><span data-lang="en">Interface</span></h2>
+    <p data-lang="zh">左侧一条窄导航（概览 / 仓库 / 贡献 / 设置），右侧内容区。概览顶部是汇总卡，下方是 Star 曲线和仓库排行；贡献页是一张 53 周 × 7 天的方格热力图，配色取 Fluent 2 的五档。</p>
+    <p data-lang="en">A narrow rail (dashboard / repositories / contributions / settings) with content on the right. The dashboard puts summary cards above a star chart and a repository ranking; the contributions page is a 53 × 7 cell heatmap using the five Fluent 2 levels.</p>
+    <div class="shots">
+      <figure>
+        <a href="../../assets/img/pulse-dashboard.png" target="_blank" rel="noopener"><img src="../../assets/img/pulse-dashboard.png" alt="GitPulse dashboard" loading="lazy"></a>
+        <figcaption><span data-lang="zh">概览：Star 走势、今日与 7 天新增、仓库排行</span><span data-lang="en">Dashboard: star trend, today and 7-day gains, ranking</span></figcaption>
+      </figure>
+      <figure>
+        <a href="../../assets/img/pulse-contrib.png" target="_blank" rel="noopener"><img src="../../assets/img/pulse-contrib.png" alt="GitPulse contributions" loading="lazy"></a>
+        <figcaption><span data-lang="zh">贡献：过去一年热力图（个人账号才有）</span><span data-lang="en">Contributions: the past year’s heatmap (personal accounts only)</span></figcaption>
+      </figure>
+    </div>
+    <div class="shots">
+      <figure>
+        <a href="../../assets/img/pulse-repos.png" target="_blank" rel="noopener"><img src="../../assets/img/pulse-repos.png" alt="GitPulse repositories" loading="lazy"></a>
+        <figcaption><span data-lang="zh">仓库：添加 / 移除与最近一次抓取信息</span><span data-lang="en">Repositories: add/remove and last capture info</span></figcaption>
+      </figure>
+    </div>
+    <p data-lang="zh">没有服务器、没有账号体系：数据只在本机，Token 也只用于本机请求。撤销 Token 后历史仍在，只是不再增长。</p>
+    <p data-lang="en">No server and no accounts: data stays local and the token is only used for local requests. Revoke it and the history remains — it simply stops growing.</p>
+    <h2 id="limits"><span data-lang="zh">已知限制</span><span data-lang="en">Known limits</span></h2>
+    <ul>
+    <li data-lang="zh">组织账号没有贡献日历，页面会明确提示换个人用户名。</li>
+        <li data-lang="en">Organisation accounts have no contribution calendar; the page says so and suggests a personal login.</li>
+    <li data-lang="zh">没有 Token 时无法回填历史 Star，曲线从添加当天开始累积，第一次只有一个点（画成虚线）。</li>
+        <li data-lang="en">Without a token, history cannot be backfilled: the curve starts on the day the repo was added, drawn dashed while it has one point.</li>
+    <li data-lang="zh">未登录每小时 60 次请求，只够几个仓库每天抓一次。</li>
+        <li data-lang="en">Unauthenticated access allows 60 requests per hour — enough for a few repositories once a day.</li>
+    </ul>
+    <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
+    <ul>
+    <li data-lang="zh"><a href="reference.html">参考：存储结构、抓取与贡献页解析</a></li>
+        <li data-lang="en"><a href="reference.html">Reference: storage shape, fetching and contribution parsing</a></li>
+    <li data-lang="zh"><a href="development.html">开发：目录、IPC 与运行</a></li>
+        <li data-lang="en"><a href="development.html">Development: layout, IPC and running</a></li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="GitPulse · 开发" data-en="GitPulse · Development">GitPulse · 开发</title>
+<meta name="description" content="GitPulse 开发文档：运行方式、目录、IPC 接口与数据位置。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>GitPulse</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">开发</span><span data-lang="en">Development</span>
+    </p>
+
+    <h1><span data-lang="zh">开发</span><span data-lang="en">Development</span></h1>
+    <p class="sub" data-lang="zh">给要改 GitPulse 的人：npm start 就能跑、主进程分四个 service、渲染进程只有七个文件、IPC 一共九个入口。</p>
+    <p class="sub" data-lang="en">For anyone modifying GitPulse: npm start runs it, the main process splits into four services, the renderer is seven files, and IPC has nine entries.</p>
+    <div class="doc-meta"><span class="chip">Electron</span><span class="chip">npm</span><span class="chip">contextBridge</span><span class="chip">Apache-2.0</span></div>
+
+    <h2 id="run"><span data-lang="zh">运行</span><span data-lang="en">Run</span></h2>
+    <pre data-file="powershell">npm start        # electron .
+npm run dev      # electron . --dev</pre>
+    <p data-lang="zh">唯一依赖是 <code>electron@45.5.0</code>（devDependency）。没有构建步骤：<code>src/frontend</code> 里的 HTML / CSS / JS 被主进程直接加载。</p>
+    <p data-lang="en">The only dependency is <code>electron@45.5.0</code> (a devDependency). There is no build step: the HTML / CSS / JS in <code>src/frontend</code> is loaded directly by the main process.</p>
+    <h2 id="tree"><span data-lang="zh">目录结构</span><span data-lang="en">Repository layout</span></h2>
+    <div class="tree-box"><pre>GitPulse/
+├─ src/main/
+│  ├─ main.js               窗口、IPC 注册、代理、菜单
+│  ├─ preload.js            contextBridge 白名单（7 个 invoke + 2 个事件）
+│  └─ services/
+│     ├─ storeService.js    本地 JSON 存储（单例）
+│     ├─ githubService.js   REST + 贡献页解析 + 星级回填
+│     ├─ collectorService.js 单仓库采集与批量刷新
+│     └─ scheduleService.js 定时检查（到点才跑）
+├─ src/frontend/
+│  ├─ index.html            四视图骨架
+│  ├─ styles/               base + 各视图 CSS（Fluent 2 令牌）
+│  └─ logic/                app / boot / charts / dashboard / repos / contrib / settings
+├─ tools/                   probe-data、probe-net、seed、shots/
+├─ package.json
+└─ LICENSE                  Apache-2.0</pre></div>
+    <h2 id="ipc"><span data-lang="zh">IPC 接口</span><span data-lang="en">IPC surface</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr>
+    <th><span data-lang="zh">通道</span><span data-lang="en">Channel</span></th>
+    <th><span data-lang="zh">作用</span><span data-lang="en">Purpose</span></th>
+    </tr></thead>
+    <tbody>
+    <tr><td><code>gp:state</code></td><td><span data-lang="zh">取整份状态：仓库、快照、元信息、设置</span><span data-lang="en">Fetch the whole state: repos, snapshots, metas, settings</span></td></tr>
+    <tr><td><code>gp:addRepo</code> / <code>gp:removeRepo</code></td><td><span data-lang="zh">增删仓库，自动归一化输入</span><span data-lang="en">Add or remove a repository, normalising input</span></td></tr>
+    <tr><td><code>gp:refresh</code></td><td><span data-lang="zh">批量抓取并落盘</span><span data-lang="en">Capture all repositories and persist</span></td></tr>
+    <tr><td><code>gp:contrib</code></td><td><span data-lang="zh">抓指定用户的贡献日历</span><span data-lang="en">Capture a user’s contribution calendar</span></td></tr>
+    <tr><td><code>gp:settings</code></td><td><span data-lang="zh">写入设置（Token、代理、镜像、间隔）</span><span data-lang="en">Write settings (token, proxy, mirror, interval)</span></td></tr>
+    <tr><td><code>gp:open</code></td><td><span data-lang="zh">用系统浏览器打开链接</span><span data-lang="en">Open a link in the system browser</span></td></tr>
+    <tr><td><code>gp:progress</code> / <code>gp:stateChanged</code></td><td><span data-lang="zh">主进程 → 渲染进程的事件</span><span data-lang="en">Main → renderer events</span></td></tr>
+    </tbody></table></div>
+    <pre data-file="src/main/preload.js (simplified)">contextBridge.exposeInMainWorld('gp', {
+  state:        () =&gt; ipcRenderer.invoke('gp:state'),
+  addRepo:      (raw) =&gt; ipcRenderer.invoke('gp:addRepo', raw),
+  removeRepo:   (id) =&gt; ipcRenderer.invoke('gp:removeRepo', id),
+  refresh:      () =&gt; ipcRenderer.invoke('gp:refresh'),
+  contributions:(payload) =&gt; ipcRenderer.invoke('gp:contrib', payload),
+  saveSettings: (patch) =&gt; ipcRenderer.invoke('gp:settings', patch),
+  open:         (url) =&gt; ipcRenderer.invoke('gp:open', url),
+  onProgress:    (handler) =&gt; subscribe('gp:progress', handler),
+  onStateChanged:(handler) =&gt; subscribe('gp:stateChanged', handler),
+});</pre>
+    <div class="note">
+      <p data-lang="zh">预加载脚本只暴露这九个入口，渲染进程拿不到 <code>require</code>，也没有 <code>nodeIntegration</code>。</p>
+      <p data-lang="en">The preload exposes exactly these nine entries; the renderer has no <code>require</code> and no <code>nodeIntegration</code>.</p>
+    </div>
+    <h2 id="data"><span data-lang="zh">数据位置</span><span data-lang="en">Data location</span></h2>
+    <div class="kv">
+    <dt><span data-lang="zh">存储文件</span><span data-lang="en">Store file</span></dt>
+    <dd><span data-lang="zh"><code>%APPDATA%\gitpulse\gitpulse-store.json</code></span><span data-lang="en"><code>%APPDATA%\gitpulse\gitpulse-store.json</code></span></dd>
+    <dt><span data-lang="zh">快照粒度</span><span data-lang="en">Snapshot granularity</span></dt>
+    <dd><span data-lang="zh"><span data-lang="zh">每仓库每天一条，同日更新</span><span data-lang="en">One per repository per day, updated in place</span></span><span data-lang="en"><span data-lang="zh">同上</span><span data-lang="en">Same as left</span></span></dd>
+    <dt><span data-lang="zh">贡献缓存</span><span data-lang="en">Contribution cache</span></dt>
+    <dd><span data-lang="zh"><span data-lang="zh">按用户名缓存整年数据与抓取时间</span><span data-lang="en">Whole-year data cached per login with a timestamp</span></span><span data-lang="en"><span data-lang="zh">同上</span><span data-lang="en">Same as left</span></span></dd>
+    <dt><span data-lang="zh">敏感信息</span><span data-lang="en">Sensitive data</span></dt>
+    <dd><span data-lang="zh"><span data-lang="zh">Token 存在同一个文件里，明文</span><span data-lang="en">The token lives in the same file, in plain text</span></span><span data-lang="en"><span data-lang="zh">同上</span><span data-lang="en">Same as left</span></span></dd>
+    </div>
+    <h2 id="limits"><span data-lang="zh">边界</span><span data-lang="en">Limits</span></h2>
+    <ul>
+    <li data-lang="zh">没有增量抓取协议，靠的是按日期去重，所以历史精度就是「一天一个点」。</li>
+        <li data-lang="en">No incremental protocol; deduplication by date means history resolution is one point per day.</li>
+    <li data-lang="zh">贡献页依赖 GitHub 的 HTML 结构，改版就会解析失败（会报错）。</li>
+        <li data-lang="en">The contribution page depends on GitHub’s markup; a redesign breaks parsing (with an error).</li>
+    <li data-lang="zh">无 Token 只能 60 次 / 小时，批量刷新多个仓库容易触发限流。</li>
+        <li data-lang="en">Without a token the limit is 60 per hour, so refreshing many repositories hits it quickly.</li>
+    </ul>
+    <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
+    <ul>
+    <li data-lang="zh"><a href="index.html">说明：功能与界面</a></li>
+        <li data-lang="en"><a href="index.html">Overview: features and interface</a></li>
+    <li data-lang="zh"><a href="reference.html">参考：存储与抓取实现</a></li>
+        <li data-lang="en"><a href="reference.html">Reference: storage and fetching internals</a></li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="Intensity Downloader · 说明" data-en="Intensity Downloader · Overview">Intensity Downloader · 说明</title>
+<meta name="description" content="Intensity Downloader 项目说明：七引擎、统一 IEngine 抽象、单 exe 分发。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>Intensity Downloader</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">说明</span><span data-lang="en">Overview</span>
+    </p>
+
+    <h1><span data-lang="zh">项目说明</span><span data-lang="en">Project Overview</span></h1>
+    <p class="sub" data-lang="zh">Intensity Downloader（代号 Volt）是 C++20 多引擎下载器：七个引擎实现同一个 IEngine，WebView2 承载原生前端，发布形态是单 exe。</p>
+    <p class="sub" data-lang="en">Intensity Downloader (codename Volt) is a C++20 multi-engine downloader: seven engines behind one IEngine, a plain front end in WebView2, and a single-exe distribution.</p>
+    <div class="doc-meta"><span class="chip">C++20</span><span class="chip">WebView2</span><span class="chip">IEngine</span><span class="chip">VanillaJS</span><span class="chip">AGPL-3.0</span></div>
+
+    <h2 id="what"><span data-lang="zh">这是什么</span><span data-lang="en">What it is</span></h2>
+    <p data-lang="zh">Intensity Downloader 是一个多引擎下载器，架构代号 <strong>Volt</strong>，可执行文件 <code>ints-dl.exe</code>。界面用 WebView2 承载原生 HTML/CSS/JS，核心是 C++20 的多引擎调度层。</p>
+    <p data-lang="en">Intensity Downloader is a multi-engine downloader with the internal codename <strong>Volt</strong> and the executable <code>ints-dl.exe</code>. The UI is a plain HTML/CSS/JS page inside WebView2; the core is a C++20 engine dispatch layer.</p>
+    <p data-lang="zh">设计中心只有一句话：<strong>所有引擎实现同一个 <code>IEngine</code> 抽象</strong>，接收统一的 <code>Request</code>、吐出统一的 <code>Event</code>。调度器只关心能力位与协议，不关心背后是静态库、子进程还是动态加载的 DLL。</p>
+    <p data-lang="en">The design centres on one rule: <strong>every engine implements the same <code>IEngine</code> abstraction</strong>, takes a uniform <code>Request</code> and emits uniform <code>Event</code>s. The dispatcher knows only capabilities and protocols, never whether the engine is a static library, a child process or a dynamically loaded DLL.</p>
+    <h2 id="engines"><span data-lang="zh">七个引擎</span><span data-lang="en">Seven engines</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr>
+    <th><span data-lang="zh">引擎</span><span data-lang="en">Engine</span></th>
+    <th><span data-lang="zh">接入方式</span><span data-lang="en">Integration</span></th>
+    <th><span data-lang="zh">状态</span><span data-lang="en">Status</span></th>
+    </tr></thead>
+    <tbody>
+    <tr><td>Zoe</td><td><span data-lang="zh">静态库，直接编进主程序</span><span data-lang="en">Static library compiled in</span></td><td><span data-lang="zh">可用</span><span data-lang="en">Available</span></td></tr>
+    <tr><td>aria2</td><td><span data-lang="zh"><code>aria2c.exe</code> 子进程 + RPC 轮询</span><span data-lang="en"><code>aria2c.exe</code> child process with RPC polling</span></td><td><span data-lang="zh">可用</span><span data-lang="en">Available</span></td></tr>
+    <tr><td>Hydra</td><td><span data-lang="zh"><code>hydra.dll</code> 动态加载（C ABI）</span><span data-lang="en"><code>hydra.dll</code> loaded dynamically (C ABI)</span></td><td><span data-lang="zh">可用</span><span data-lang="en">Available</span></td></tr>
+    <tr><td>got</td><td><span data-lang="zh"><code>got.exe</code> 子进程</span><span data-lang="en"><code>got.exe</code> child process</span></td><td><span data-lang="zh">可用</span><span data-lang="en">Available</span></td></tr>
+    <tr><td>gdl</td><td><span data-lang="zh"><code>gdl.exe</code> 子进程</span><span data-lang="en"><code>gdl.exe</code> child process</span></td><td><span data-lang="zh">可用</span><span data-lang="en">Available</span></td></tr>
+    <tr><td>anacrolix-bt</td><td><span data-lang="zh"><code>bt-agent.exe</code>（Go + anacrolix/torrent），JSON 进度行</span><span data-lang="en"><code>bt-agent.exe</code> (Go + anacrolix/torrent) with JSON progress lines</span></td><td><span data-lang="zh">HTTP webseed 已实测；magnet 待真机验证</span><span data-lang="en">HTTP webseed verified; magnet untested on hardware</span></td></tr>
+    <tr><td>ed2k</td><td><span data-lang="zh"><code>ed2k_core.lib</code> 静态链接（vcpkg <code>x64-windows-static-md</code>）</span><span data-lang="en"><code>ed2k_core.lib</code> static link (vcpkg <code>x64-windows-static-md</code>)</span></td><td><span data-lang="zh">会话创建通过；真实下载待验证</span><span data-lang="en">Session creation works; real downloads unverified</span></td></tr>
+    </tbody></table></div>
+    <p data-lang="zh">进程型引擎共用 <code>ProcessEngine</code> 骨架：一条命令、一个子进程、300 ms 监视循环。能自己报进度的（BT）走 <code>SelfReportsProgress</code>，其余按落盘文件大小推算。</p>
+    <p data-lang="en">Process-based engines share the <code>ProcessEngine</code> skeleton: one command line, one child process, a 300 ms monitor loop. Engines that report their own progress (BT) override <code>SelfReportsProgress</code>; the rest infer progress from the output file size.</p>
+    <h2 id="stack"><span data-lang="zh">技术栈</span><span data-lang="en">Technology stack</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr>
+    <th><span data-lang="zh">方面</span><span data-lang="en">Aspect</span></th>
+    <th><span data-lang="zh">选型</span><span data-lang="en">Choice</span></th>
+    <th><span data-lang="zh">说明</span><span data-lang="en">Notes</span></th>
+    </tr></thead>
+    <tbody>
+    <tr><td><span data-lang="zh">核心</span><span data-lang="en">Core</span></td><td>C++20</td><td><span data-lang="zh">MSVC x64，CMake 3.31+</span><span data-lang="en">MSVC x64, CMake 3.31+</span></td></tr>
+    <tr><td><span data-lang="zh">宿主</span><span data-lang="en">Host</span></td><td>Win32 + WebView2</td><td><span data-lang="zh">消息循环、启动自检、便携目录</span><span data-lang="en">Message loop, boot self-check, portable layout</span></td></tr>
+    <tr><td><span data-lang="zh">前端</span><span data-lang="en">Front end</span></td><td>VanillaJS</td><td><span data-lang="zh">Fluent 2 设计令牌，单文件样式</span><span data-lang="en">Fluent 2 tokens, single stylesheet</span></td></tr>
+    <tr><td><span data-lang="zh">依赖</span><span data-lang="en">Dependency</span></td><td>XGStudio-cpp-Core</td><td><span data-lang="zh"><code>XGCORE_ROOT</code> 指向 cpploclib</span><span data-lang="en"><code>XGCORE_ROOT</code> points at cpploclib</span></td></tr>
+    <tr><td><span data-lang="zh">分发</span><span data-lang="en">Distribution</span></td><td><span data-lang="zh">单 exe + 内嵌 payload</span><span data-lang="en">Single exe with embedded payload</span></td><td><span data-lang="zh">运行时解到 <code>.ints-dl/runtime</code></span><span data-lang="en">Unpacked to <code>.ints-dl/runtime</code></span></td></tr>
+    <tr><td><span data-lang="zh">许可</span><span data-lang="en">License</span></td><td>AGPL-3.0</td><td><span data-lang="zh">第三方各自保留原许可</span><span data-lang="en">Third parties keep their own licences</span></td></tr>
+    </tbody></table></div>
+    <h2 id="interface"><span data-lang="zh">界面与布局</span><span data-lang="en">Interface and layout</span></h2>
+    <p data-lang="zh">单窗口，顶部一条工具栏（新建任务、全部暂停、全部继续、清空），下方是任务表：名称、来源、大小、速度、进度、引擎标签、操作列。任务按状态分组，同一任务可以换引擎重试——因为引擎之上还有一层统一的 <code>Request</code>。</p>
+    <p data-lang="en">A single window: a toolbar on top (new task, pause all, resume all, clear) and a task table below with name, source, size, speed, progress, engine chip and actions. Tasks group by state, and a task can be retried on another engine because the uniform <code>Request</code> sits above all of them.</p>
+    <div class="diagram"><div class="row"><span class="node acc">frontend</span><span class="arrow">JSON 命令 / 事件</span><span class="node">webview_host</span><span class="arrow">→</span><span class="node">Dispatcher</span></div><div class="row"><span class="node">Dispatcher</span><span class="arrow">Pick(Request)</span><span class="node">Zoe</span><span class="node">aria2</span><span class="node">Hydra</span><span class="node">got</span><span class="node">gdl</span><span class="node">bt</span><span class="node">ed2k</span></div><div class="cap"><span data-lang="zh">调度器按能力位挑引擎；任何引擎不可用时任务仍可在别的引擎上跑。</span><span data-lang="en">The dispatcher picks by capability; when an engine is unavailable the task can still run elsewhere.</span></div></div>
+    <p data-lang="zh">便携布局：<code>ints-dl.exe</code> 同级放 <code>.ints-dl/{runtime,logs,ints.dl.downloads,state}</code>，配置 <code>ints.dl.config.json</code> 也在 <code>.ints-dl</code> 下。引擎二进制放 <code>runtime</code>，启动时按实际存在的文件注册。</p>
+    <p data-lang="en">Portable layout: <code>.ints-dl/{runtime,logs,ints.dl.downloads,state}</code> sits next to <code>ints-dl.exe</code>, with <code>ints.dl.config.json</code> inside it. Engine binaries live in <code>runtime</code> and are registered at startup based on which files actually exist.</p>
+    <h2 id="limits"><span data-lang="zh">现状与边界</span><span data-lang="en">Status and limits</span></h2>
+    <ul>
+    <li data-lang="zh">ed2k 只验证到会话创建，真实下载还没在真机上跑通。</li>
+        <li data-lang="en">ed2k is verified only up to session creation; real downloads have not run on hardware.</li>
+    <li data-lang="zh">BT 的 magnet 链路待真机验证，HTTP webseed 已通过。</li>
+        <li data-lang="en">BT magnet links await hardware verification; HTTP webseed passes.</li>
+    <li data-lang="zh">没有安装包：分发形态是「一个 exe」，首次运行解 payload。</li>
+        <li data-lang="en">No installer: distribution is a single exe that unpacks its payload on first run.</li>
+    <li data-lang="zh">目标机仍需 WebView2 Runtime（Win10/11 一般随 Edge 自带）。</li>
+        <li data-lang="en">The target machine still needs the WebView2 Runtime (normally present with Edge).</li>
+    </ul>
+    <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
+    <ul>
+    <li data-lang="zh"><a href="reference.html">参考：IEngine 契约、调度与进程骨架</a></li>
+        <li data-lang="en"><a href="reference.html">Reference: the IEngine contract, dispatch and the process skeleton</a></li>
+    <li data-lang="zh"><a href="development.html">开发：目录、构建、payload 与测试</a></li>
+        <li data-lang="en"><a href="development.html">Development: layout, build, payload and tests</a></li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

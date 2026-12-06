@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="Intensity Downloader · 开发" data-en="Intensity Downloader · Development">Intensity Downloader · 开发</title>
+<meta name="description" content="Intensity Downloader 开发文档：目录、核心 API、构建、payload 与测试。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>Intensity Downloader</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">开发</span><span data-lang="en">Development</span>
+    </p>
+
+    <h1><span data-lang="zh">开发</span><span data-lang="en">Development</span></h1>
+    <p class="sub" data-lang="zh">给要加引擎或改调度的人：目录怎么分、Request 里有哪些字段、第三方产物怎么编、冒烟测试怎么跑。</p>
+    <p class="sub" data-lang="en">For anyone adding an engine or changing dispatch: how the tree splits, which fields a Request carries, how to build the third-party artefacts, and how to run the smoke tests.</p>
+    <div class="doc-meta"><span class="chip">CMake</span><span class="chip">C++20</span><span class="chip">payload</span><span class="chip">AGPL-3.0</span></div>
+
+    <h2 id="stack"><span data-lang="zh">精确技术栈</span><span data-lang="en">Exact stack</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr>
+    <th><span data-lang="zh">项</span><span data-lang="en">Item</span></th>
+    <th><span data-lang="zh">值</span><span data-lang="en">Value</span></th>
+    </tr></thead>
+    <tbody>
+    <tr><td><span data-lang="zh">语言</span><span data-lang="en">Language</span></td><td>C++20（MSVC x64）</td></tr>
+    <tr><td><span data-lang="zh">构建</span><span data-lang="en">Build</span></td><td>CMake 3.31+，Visual Studio 17 2022</td></tr>
+    <tr><td><span data-lang="zh">公共库</span><span data-lang="en">Shared libs</span></td><td><span data-lang="zh">XGStudio-cpp-Core，<code>XGCORE_ROOT</code> 指向 <code>cpploclib</code></span><span data-lang="en">XGStudio-cpp-Core with <code>XGCORE_ROOT</code> pointing at <code>cpploclib</code></span></td></tr>
+    <tr><td><span data-lang="zh">宿主</span><span data-lang="en">Host</span></td><td>Win32 + WebView2（<code>src/app</code>）</td></tr>
+    <tr><td><span data-lang="zh">前端</span><span data-lang="en">Front end</span></td><td><span data-lang="zh"><code>src/frontend</code>，原生 HTML/CSS/JS</span><span data-lang="en"><code>src/frontend</code>, plain HTML/CSS/JS</span></td></tr>
+    <tr><td><span data-lang="zh">第三方</span><span data-lang="en">Third party</span></td><td><span data-lang="zh">Zoe、aria2、Hydra、got、gdl、anacrolix/torrent、ed2k-engine-cpp（见 <code>third_party/NOTICE.md</code>）</span><span data-lang="en">Zoe, aria2, Hydra, got, gdl, anacrolix/torrent, ed2k-engine-cpp (see <code>third_party/NOTICE.md</code>)</span></td></tr>
+    <tr><td><span data-lang="zh">许可</span><span data-lang="en">License</span></td><td>AGPL-3.0</td></tr>
+    </tbody></table></div>
+    <h2 id="tree"><span data-lang="zh">目录结构</span><span data-lang="en">Repository layout</span></h2>
+    <div class="tree-box"><pre>IntensityDownloader/
+├─ src/app/                  宿主：boot.cpp、main.cpp、webview_host.cpp
+├─ src/volt/
+│  ├─ model/model.h           EngineId / JobState / Capability / Request / JobSnapshot
+│  ├─ dispatch/               dispatcher.cpp（挑引擎、转发事件）
+│  ├─ engines/
+│  │  ├─ IEngine.h            引擎契约
+│  │  ├─ registry.cpp         按文件存在与否注册引擎
+│  │  ├─ process/             ProcessEngine 骨架（got / gdl / bt 复用）
+│  │  ├─ zoe/ aria2/ hydra/ got/ gdl/ bt/ ed2k/
+│  └─ util/io.h
+├─ src/frontend/              index.html、styles.css、app.js
+├─ tests/                     boot / engine / engine_more / engine_bt / smoke
+├─ docs/protocol.md           宿主 ↔ 前端协议
+├─ res/payload.rc.in          payload 资源模板
+├─ tools/make_payload.ps1
+├─ third_party/               源码已入库，编出各自二进制
+└─ CMakeLists.txt</pre></div>
+    <h2 id="api"><span data-lang="zh">核心 API</span><span data-lang="en">Core API</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr>
+    <th><span data-lang="zh">类型</span><span data-lang="en">Type</span></th>
+    <th><span data-lang="zh">要点</span><span data-lang="en">Key points</span></th>
+    </tr></thead>
+    <tbody>
+    <tr><td><code>Request</code></td><td><span data-lang="zh">id、source、mirrors、targetDir、filename、preferred、autoPick、splits、connections、speedLimit、resume、hashAlg/hashHex、priority</span><span data-lang="en">id, source, mirrors, targetDir, filename, preferred, autoPick, splits, connections, speedLimit, resume, hashAlg/hashHex, priority</span></td></tr>
+    <tr><td><code>Capability</code></td><td><span data-lang="zh">七种协议 + range / resume / rateLimit / checksum + maxConnections / maxSplits</span><span data-lang="en">Seven protocols plus range / resume / rateLimit / checksum and maxConnections / maxSplits</span></td></tr>
+    <tr><td><code>IEngine</code></td><td><span data-lang="zh">CanHandle / Submit / Pause / Resume / Cancel / Remove / Snapshot / SetEventSink / Shutdown</span><span data-lang="en">CanHandle / Submit / Pause / Resume / Cancel / Remove / Snapshot / SetEventSink / Shutdown</span></td></tr>
+    <tr><td><code>Dispatcher</code></td><td><span data-lang="zh">Register / Unregister / Pick / Available / CapabilityOf / Submit / Pause / Resume / Cancel / Shutdown</span><span data-lang="en">Register / Unregister / Pick / Available / CapabilityOf / Submit / Pause / Resume / Cancel / Shutdown</span></td></tr>
+    <tr><td><code>ProcessEngine</code></td><td><span data-lang="zh">BuildArgs / OnLine / OnExit / SelfReportsProgress / OutputName / UpdateReported</span><span data-lang="en">BuildArgs / OnLine / OnExit / SelfReportsProgress / OutputName / UpdateReported</span></td></tr>
+    <tr><td><code>EventPayload</code></td><td><span data-lang="zh">state、done、total、speed、connections、peers、message</span><span data-lang="en">state, done, total, speed, connections, peers, message</span></td></tr>
+    </tbody></table></div>
+    <h2 id="build"><span data-lang="zh">构建</span><span data-lang="en">Build</span></h2>
+    <pre data-file="powershell">cmake -S . -B build/core -G "Visual Studio 17 2022" -A x64
+cmake --build build/core --config Release --target ints-dl</pre>
+    <p data-lang="zh">第三方源码随仓库提供，只需要编出二进制：<code>zoe-static.lib</code>、<code>aria2c.exe</code>、<code>hydra.dll</code>、<code>got.exe</code> / <code>gdl.exe</code>（<code>go build</code>）、<code>bt-agent.exe</code>、<code>ed2k_core.lib</code>（vcpkg <code>x64-windows-static-md</code>）。缺产物的引擎会被自动跳过，不影响启动。</p>
+    <p data-lang="en">Third-party sources ship with the repo; only the binaries need building: <code>zoe-static.lib</code>, <code>aria2c.exe</code>, <code>hydra.dll</code>, <code>got.exe</code> / <code>gdl.exe</code> (<code>go build</code>), <code>bt-agent.exe</code> and <code>ed2k_core.lib</code> (vcpkg <code>x64-windows-static-md</code>). Engines whose artefacts are missing are skipped without affecting startup.</p>
+    <h2 id="tests"><span data-lang="zh">测试</span><span data-lang="en">Tests</span></h2>
+    <pre data-file="powershell">build\core\Release\engine-smoke.exe                                     # zoe + aria2
+build\core\Release\engine-more-smoke.exe &lt;runtimeDir&gt; &lt;targetDir&gt;        # got / gdl / hydra
+build\core\Release\engine-bt-smoke.exe &lt;runtimeDir&gt; &lt;targetDir&gt; &lt;torrent&gt;  # BT
+build\core\Release\boot-smoke.exe                                        # 启动自检</pre>
+    <p data-lang="zh">冒烟测试是控制台程序，接受运行时目录与目标目录，不依赖界面；BT 用例需要传入一个本地种子文件。</p>
+    <p data-lang="en">The smoke tests are console binaries taking a runtime directory and a target directory, independent of the UI; the BT case needs a local torrent file.</p>
+    <h2 id="limits"><span data-lang="zh">边界</span><span data-lang="en">Limits</span></h2>
+    <ul>
+    <li data-lang="zh">ed2k 与 magnet 链路尚无真机下载验证，接口与注册流程已就绪。</li>
+        <li data-lang="en">ed2k and magnet paths have no verified real-world download yet; interfaces and registration are in place.</li>
+    <li data-lang="zh">payload 解包只在首次运行与版本变化时发生，没有增量更新。</li>
+        <li data-lang="en">Payload unpacking happens on first run and on version change only; no delta updates.</li>
+    <li data-lang="zh"><code>tests/</code> 只有冒烟级覆盖，没有单元测试框架。</li>
+        <li data-lang="en"><code>tests/</code> is smoke-level only; no unit-test framework.</li>
+    </ul>
+    <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
+    <ul>
+    <li data-lang="zh"><a href="index.html">说明：引擎矩阵</a></li>
+        <li data-lang="en"><a href="index.html">Overview: the engine matrix</a></li>
+    <li data-lang="zh"><a href="reference.html">参考：契约与调度实现</a></li>
+        <li data-lang="en"><a href="reference.html">Reference: contract and dispatch internals</a></li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

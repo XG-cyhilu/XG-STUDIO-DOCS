@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="BitFlow · 开发" data-en="BitFlow · Development">BitFlow · 开发</title>
+<meta name="description" content="BitFlow 开发文档：源码模块、构建、资源内嵌与应用数据。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>BitFlow</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">开发</span><span data-lang="en">Development</span>
+    </p>
+
+    <h1><span data-lang="zh">开发</span><span data-lang="en">Development</span></h1>
+    <p class="sub" data-lang="zh">给要改 BitFlow 的人：五个源文件各自负责什么、资源怎么嵌进 exe、构建只要两条命令、数据落在哪个目录。</p>
+    <p class="sub" data-lang="en">For anyone modifying BitFlow: what each of the five sources owns, how assets get embedded, the two-line build, and where data lives.</p>
+    <div class="doc-meta"><span class="chip">CMake</span><span class="chip">WebView2</span><span class="chip">XGDL</span><span class="chip">GPL-3.0-or-later</span></div>
+
+    <h2 id="stack"><span data-lang="zh">精确技术栈</span><span data-lang="en">Exact stack</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr>
+    <th><span data-lang="zh">项</span><span data-lang="en">Item</span></th>
+    <th><span data-lang="zh">值</span><span data-lang="en">Value</span></th>
+    </tr></thead>
+    <tbody>
+    <tr><td><span data-lang="zh">语言</span><span data-lang="en">Language</span></td><td>C++17（MSVC x64）</td></tr>
+    <tr><td><span data-lang="zh">构建</span><span data-lang="en">Build</span></td><td>CMake ≥ 3.20，Visual Studio 17 2022 生成器</td></tr>
+    <tr><td><span data-lang="zh">渲染</span><span data-lang="en">Rendering</span></td><td>WebView2（WebView2LoaderStatic，无额外 DLL）</td></tr>
+    <tr><td><span data-lang="zh">前端</span><span data-lang="en">Front end</span></td><td><span data-lang="zh">原生 HTML / CSS / JS，Fluent 2 令牌，无构建链</span><span data-lang="en">Plain HTML / CSS / JS, Fluent 2 tokens, no build step</span></td></tr>
+    <tr><td><span data-lang="zh">下载</span><span data-lang="en">Download</span></td><td><span data-lang="zh">aria2c（GPL-2.0，随 exe 同级分发）+ 内置 XGDL（Apache-2.0）</span><span data-lang="en">aria2c (GPL-2.0, shipped next to the exe) plus the built-in XGDL (Apache-2.0)</span></td></tr>
+    <tr><td><span data-lang="zh">公共库</span><span data-lang="en">Shared libs</span></td><td><span data-lang="zh">XGStudio-cpp-Core 子集，vendored</span><span data-lang="en">XGStudio-cpp-Core subset, vendored</span></td></tr>
+    <tr><td><span data-lang="zh">系统</span><span data-lang="en">OS</span></td><td><span data-lang="zh">Windows 10 / 11 x64</span><span data-lang="en">Windows 10 / 11 x64</span></td></tr>
+    <tr><td><span data-lang="zh">许可</span><span data-lang="en">License</span></td><td>GPL-3.0-or-later</td></tr>
+    </tbody></table></div>
+    <h2 id="tree"><span data-lang="zh">目录结构</span><span data-lang="en">Repository layout</span></h2>
+    <div class="tree-box"><pre>XGStudio-Bitflow/
+├─ CMakeLists.txt                宿主工程
+├─ cmake/embed_web_assets.cmake  把 web/ 打成 RCDATA，生成资源表
+├─ src/
+│  ├─ main.cpp                   Win32 窗口 + WebView2 宿主 + 主题/DPI + 资源服务
+│  ├─ bridge.h/.cpp              JS ↔ C++ 命令桥（27 KB）
+│  ├─ settings.h/.cpp            设置结构、加载/保存、应用数据目录
+│  ├─ terminal.h/.cpp            终端命令解析 + core 模块调用
+│  ├─ json.h                     极简 JSON 解析 / 序列化
+│  └─ text.h                     UTF-8 ↔ UTF-16
+├─ web/                          前端源码（index.html / css / js）
+├─ vendor/
+│  ├─ xgdl/                      XGDL + 静态 libcurl
+│  ├─ aria2/                     aria2c.exe 与许可文本
+│  ├─ core/                      Core 子集（cfg crypto fs log net proc secure zip）
+│  └─ webview2/                  SDK 头文件与 x64 静态 loader
+└─ LICENSE</pre></div>
+    <h2 id="modules"><span data-lang="zh">源码模块</span><span data-lang="en">Source modules</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr>
+    <th><span data-lang="zh">文件</span><span data-lang="en">File</span></th>
+    <th><span data-lang="zh">职责</span><span data-lang="en">Responsibility</span></th>
+    </tr></thead>
+    <tbody>
+    <tr><td><code>main.cpp</code></td><td><span data-lang="zh">窗口、DPI、DWM 主题、WebView2 初始化、资源服务、定时器</span><span data-lang="en">Window, DPI, DWM theme, WebView2 init, resource serving, timers</span></td></tr>
+    <tr><td><code>bridge.cpp</code></td><td><span data-lang="zh">命令分发、XGDL 管理器、异步任务总线、tick 聚合</span><span data-lang="en">Command dispatch, XGDL manager, async bus, tick aggregation</span></td></tr>
+    <tr><td><code>settings.cpp</code></td><td><span data-lang="zh">settings.json 读写（xgcfg 原子写）、安装 ID</span><span data-lang="en">settings.json I/O via xgcfg atomic writes, install id</span></td></tr>
+    <tr><td><code>terminal.cpp</code></td><td><span data-lang="zh">命令解析与 30+ 子命令实现</span><span data-lang="en">Command parsing and 30+ subcommands</span></td></tr>
+    <tr><td><code>json.h</code></td><td><span data-lang="zh">写入器与极简解析，避免引入 nlohmann</span><span data-lang="en">Writer and minimal parser, avoiding a nlohmann dependency</span></td></tr>
+    </tbody></table></div>
+    <h2 id="build"><span data-lang="zh">构建</span><span data-lang="en">Build</span></h2>
+    <pre data-file="powershell">cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+cmake --build build --config Release --parallel</pre>
+    <p data-lang="zh">产物是 <code>build/Release/Bitflow.exe</code> 与同目录的 <code>aria2c.exe</code>（post-build 步骤复制）。依赖只有 VS 2022、CMake 与 WebView2 Runtime。</p>
+    <p data-lang="en">Output is <code>build/Release/Bitflow.exe</code> with <code>aria2c.exe</code> copied next to it by a post-build step. Requirements: VS 2022, CMake and the WebView2 Runtime.</p>
+    <h2 id="data"><span data-lang="zh">应用数据</span><span data-lang="en">Application data</span></h2>
+    <div class="kv">
+    <dt><span data-lang="zh">根目录</span><span data-lang="en">Root</span></dt>
+    <dd><span data-lang="zh"><code>%LOCALAPPDATA%\XGStudio\BitFlow\</code></span><span data-lang="en"><code>%LOCALAPPDATA%\XGStudio\BitFlow\</code></span></dd>
+    <dt><span data-lang="zh">设置</span><span data-lang="en">Settings</span></dt>
+    <dd><span data-lang="zh"><code>settings.json</code>（原子写）</span><span data-lang="en"><code>settings.json</code> (atomic write)</span></dd>
+    <dt><span data-lang="zh">日志</span><span data-lang="en">Logs</span></dt>
+    <dd><span data-lang="zh"><code>logs\bitflow.log</code>，8 MB 轮转、保留 8 份</span><span data-lang="en"><code>logs\bitflow.log</code>, 8 MB rotation, 8 files kept</span></dd>
+    <dt><span data-lang="zh">浏览器数据</span><span data-lang="en">Browser data</span></dt>
+    <dd><span data-lang="zh"><code>WebView2\</code></span><span data-lang="en"><code>WebView2\</code></span></dd>
+    <dt><span data-lang="zh">下载默认目录</span><span data-lang="en">Default download dir</span></dt>
+    <dd><span data-lang="zh"><span data-lang="zh">系统「下载」文件夹</span><span data-lang="en">The system Downloads folder</span></span><span data-lang="en"><span data-lang="zh">可在设置里改</span><span data-lang="en">Configurable in settings</span></span></dd>
+    </div>
+    <h2 id="limits"><span data-lang="zh">边界</span><span data-lang="en">Limits</span></h2>
+    <ul>
+    <li data-lang="zh">单任务暂停未实现，只有全局暂停；任务列表不持久化。</li>
+        <li data-lang="en">No per-task pause (only a global one); the task list is not persisted.</li>
+    <li data-lang="zh">分块粒度写死在 Bridge 里，512 KB、并发上限 32；<code>maxConnections</code> 上限 64。</li>
+        <li data-lang="en">Chunk size is hard-coded in Bridge at 512 KB with concurrency capped at 32; <code>maxConnections</code> is capped at 64.</li>
+    <li data-lang="zh">引擎参数改动需要重启进程。</li>
+        <li data-lang="en">Engine parameter changes need a process restart.</li>
+    <li data-lang="zh"><code>aria2Path</code> 设置项存在但尚未在界面暴露。</li>
+        <li data-lang="en"><code>aria2Path</code> exists in settings but is not exposed in the UI.</li>
+    </ul>
+    <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
+    <ul>
+    <li data-lang="zh"><a href="index.html">说明：功能与界面</a></li>
+        <li data-lang="en"><a href="index.html">Overview: features and interface</a></li>
+    <li data-lang="zh"><a href="reference.html">参考：桥协议与轮询</a></li>
+        <li data-lang="en"><a href="reference.html">Reference: bridge protocol and polling</a></li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>
