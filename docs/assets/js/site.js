@@ -158,7 +158,8 @@
         { href: 'general/quick-start.html', zh: '快速开始', en: 'Quick Start' },
         { href: 'general/toolchain.html', zh: '环境与工具链', en: 'Environment & Toolchain' },
         { href: 'general/design.html', zh: '设计与视觉规范', en: 'Design & Visual System' },
-        { href: 'general/licensing.html', zh: '许可证与合规', en: 'Licenses & Compliance' }
+        { href: 'general/licensing.html', zh: '许可证与合规', en: 'Licenses & Compliance' },
+        { href: 'general/join.html', zh: '加入我们', en: 'Join Us' }
       ]
     },
     {
@@ -430,6 +431,7 @@
         '<div class="footer-links">' +
           '<a href="' + hrefFor('general/licensing.html') + '">' + L({ zh: '许可证', en: 'Licenses' }) + '</a>' +
           '<a href="' + hrefFor('general/quick-start.html') + '">' + L({ zh: '快速开始', en: 'Quick Start' }) + '</a>' +
+          '<a href="' + hrefFor('general/join.html') + '">' + L({ zh: '加入我们', en: 'Join Us' }) + '</a>' +
           '<a href="https://github.com/' + REPO + '/issues" target="_blank" rel="noopener">' + L({ zh: '问题反馈', en: 'Issues' }) + '</a>' +
           '<a href="https://github.com/' + REPO + '" target="_blank" rel="noopener">GitHub</a>' +
         '</div>' +
