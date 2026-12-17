@@ -294,10 +294,19 @@ details .detail-body pre{margin:8px 0 0}
 @media (max-width:1080px){
   .layout{grid-template-columns:1fr;gap:0}
   .sidebar{display:none}
+  body.nav-open{overflow:hidden}
   body.nav-open .sidebar{
-    display:block;position:fixed;left:0;top:var(--header-h);bottom:0;width:min(300px,84vw);
-    height:auto;max-height:none;background:var(--bg);border-right:1px solid var(--line);
-    padding:20px 16px;z-index:45;overflow:auto;box-shadow:8px 0 24px rgba(15,23,42,.10);
+    display:block;position:fixed;left:0;top:var(--header-h);width:min(300px,84vw);
+    /* align-self must be reset: a grid child's start alignment overrides the
+       top/bottom stretch of a fixed box, which left the drawer as tall as its
+       content and impossible to scroll. */
+    align-self:auto;
+    height:calc(100vh - var(--header-h));height:calc(100dvh - var(--header-h));
+    max-height:none;background:var(--bg);border-right:1px solid var(--line);
+    padding:20px 16px 32px;z-index:45;
+    overflow-y:auto;overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+    box-shadow:8px 0 24px rgba(15,23,42,.10);
   }
   .nav-toggle{display:grid}
   .header-nav{display:none}

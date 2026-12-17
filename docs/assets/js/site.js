@@ -245,7 +245,7 @@
           '<a href="' + hrefFor('general/licensing.html') + '">' + L(LABELS.licenses) + '</a>' +
         '</nav>' +
         '<div class="header-tools">' +
-          '<button class="icon-btn nav-toggle" type="button" data-action="toggle-nav" aria-label="' + L(LABELS.menu) + '">' +
+          '<button class="icon-btn nav-toggle" type="button" data-action="toggle-nav" aria-expanded="false" aria-controls="site-sidebar" aria-label="' + L(LABELS.menu) + '">' +
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>' +
           '</button>' +
           '<div class="lang-switch" role="group" aria-label="Language">' +
@@ -479,6 +479,15 @@
     });
   }
 
+  /* scroll the current page into view once the drawer opens */
+  function revealCurrentInNav() {
+    var cur = document.querySelector('#site-sidebar [aria-current="page"]');
+    if (!cur) return;
+    setTimeout(function () {
+      if (cur.scrollIntoView) cur.scrollIntoView({ block: 'center' });
+    }, 60);
+  }
+
   /* ---------------- events ---------------- */
   document.addEventListener('click', function (e) {
     var target = e.target.closest('[data-action]');
@@ -501,7 +510,9 @@
       return;
     }
     if (action === 'toggle-nav') {
-      document.body.classList.toggle('nav-open');
+      var opened = document.body.classList.toggle('nav-open');
+      target.setAttribute('aria-expanded', opened ? 'true' : 'false');
+      if (opened) revealCurrentInNav();
       return;
     }
     if (action === 'toggle-branch') {
@@ -539,6 +550,22 @@
         document.body.removeChild(ta);
         done();
       }
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && document.body.classList.contains('nav-open')) {
+      document.body.classList.remove('nav-open');
+      var btn = document.querySelector('.nav-toggle');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  window.addEventListener('resize', function () {
+    if (window.innerWidth > 1080 && document.body.classList.contains('nav-open')) {
+      document.body.classList.remove('nav-open');
+      var btn = document.querySelector('.nav-toggle');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
     }
   });
 
