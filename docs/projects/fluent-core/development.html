@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="fluent-core · 开发" data-en="fluent-core · Development">fluent-core · 开发</title>
+<meta name="description" content="fluent-core 开发文档：目录、命令、导出子路径、加控件与约定。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>fluent-core</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">开发</span><span data-lang="en">Development</span>
+    </p>
+
+    <h1><span data-lang="zh">开发</span><span data-lang="en">Development</span></h1>
+    <p class="sub" data-lang="zh">怎么装、怎么跑、导出子路径怎么用，以及加一个控件要动哪几个文件。</p>
+    <p class="sub" data-lang="en">Installing, running, how the export subpaths work, and which files a new control touches.</p>
+    <div class="doc-meta"><span class="chip">Node ≥ 18</span><span class="chip">tsc</span><span class="chip">esbuild</span><span class="chip">jsdom</span></div>
+
+    <h2 id="tree"><span data-lang="zh">目录结构</span><span data-lang="en">Repository layout</span></h2>
+    <div class="tree-box"><pre>fluent-core/
+├─ package.json                 exports 子路径映射；devDeps 只有 typescript + esbuild
+├─ build.mjs                    打包：dist/index.js、dist/components/**、dist/css/**
+├─ tsconfig.json / tsconfig.build.json
+├─ src/
+│  ├─ core/                     reset / motion / elevation / focus / base（公共骨架）
+│  ├─ tokens/                   tokens.css（生成物）+ tokens.ts（变量名常量）
+│  ├─ components/               37 个控件目录，每个一对 css/ts，互不 import
+│  └─ index.ts                  汇总导出 + setFluentLabels
+├─ scripts/
+│  ├─ gen-tokens.mjs            官方快照 → tokens.css / tokens.ts
+│  ├─ serve.mjs                 本地静态服务
+│  ├─ check-zero-dep.mjs        检查 dist 有没有外部 from
+│  └─ tokens.official.json      快照（459 变量 + meta.commit）
+├─ demo/                        index.html + demo.ts；shot-*.png 截图
+└─ LICENSE                      MIT</pre></div>
+
+    <h2 id="commands"><span data-lang="zh">命令</span><span data-lang="en">Commands</span></h2>
+    <pre data-file="bash">npm install
+npm run tokens       # 生成 src/tokens/tokens.css
+npm run typecheck    # tsc --noEmit
+npm run build        # dist/index.js + dist/components/** + dist/css/** + dist/fluent-core.css
+npm run demo         # 只构建 demo/app.js
+npm run check:dep    # 确认 dist 里没有外部 import
+node scripts/serve.mjs 8123    # http://127.0.0.1:8123/demo/index.html</pre>
+
+    <h2 id="exports"><span data-lang="zh">导出子路径</span><span data-lang="en">Export subpaths</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th><span data-lang="zh">路径</span><span data-lang="en">Subpath</span></th><th><span data-lang="zh">内容</span><span data-lang="en">Contents</span></th></tr></thead>
+    <tbody>
+    <tr><td><code>fluent-core</code></td><td><span data-lang="zh">全量 JS（所有工厂 + <code>setFluentLabels</code>）</span><span data-lang="en">All JS (every factory plus <code>setFluentLabels</code>)</span></td></tr>
+    <tr><td><code>fluent-core/css</code></td><td><span data-lang="zh">打平的一份全量样式</span><span data-lang="en">One flattened stylesheet for everything</span></td></tr>
+    <tr><td><code>fluent-core/css/tokens</code> / <code>css/core</code></td><td><span data-lang="zh">只要变量 / 只要 reset、焦点、动效</span><span data-lang="en">Variables only / reset, focus and motion only</span></td></tr>
+    <tr><td><code>fluent-core/css/&lt;name&gt;</code></td><td><span data-lang="zh">单个控件样式，自带 token/core 的 <code>@import</code></span><span data-lang="en">One control’s CSS, carrying its own token/core <code>@import</code></span></td></tr>
+    <tr><td><code>fluent-core/&lt;name&gt;</code></td><td><span data-lang="zh">单个控件 JS；<code>list-item</code>、<code>switch</code> 有单独别名</span><span data-lang="en">One control’s JS; <code>list-item</code> and <code>switch</code> get explicit aliases</span></td></tr>
+    <tr><td><code>fluent-core/tokens</code></td><td><span data-lang="zh">变量名常量（TS）</span><span data-lang="en">Token-name constants (TS)</span></td></tr>
+    </tbody></table></div>
+
+    <h2 id="add"><span data-lang="zh">加一个控件</span><span data-lang="en">Adding a control</span></h2>
+    <p data-lang="zh">新建 <code>src/components/&lt;name&gt;/{&lt;name&gt;.ts, &lt;name&gt;.css}</code> 一对，TS 里只依赖 <code>src/core/dom</code> 的 <code>h()</code>；CSS 只引 <code>var(--*)</code>，尺寸走 <code>data-size</code> 三档，hover/pressed 只叠 tint。然后在 <code>src/index.ts</code> 里加一行导出（子路径会自动生效，因为 <code>exports</code> 里有 <code>./*</code> 通配），最后在 <code>demo</code> 里加一段，跑 <code>npm run demo</code> 看效果。</p>
+    <p data-lang="en">Add a pair <code>src/components/&lt;name&gt;/{&lt;name&gt;.ts, &lt;name&gt;.css}</code>. The TS may only depend on <code>h()</code> from <code>src/core/dom</code>; the CSS may only use <code>var(--*)</code>, takes its size from the three <code>data-size</code> steps, and stacks only a tint for hover and press. Then add one export line in <code>src/index.ts</code> — the subpath works automatically thanks to the <code>./*</code> wildcard in <code>exports</code> — and finally add a block to the demo and run <code>npm run demo</code>.</p>
+
+    <div class="note">
+      <p data-lang="zh">组件里不许 <code>import</code> 别的东西，也不许自己读全局状态、发请求、写 <code>localStorage</code>、起定时器。需要这些，说明它不该是控件，而是应用代码。</p>
+      <p data-lang="en">A component may not <code>import</code> anything else, nor read global state, make requests, write <code>localStorage</code> or start timers. If it needs those, it is application code, not a control.</p>
+    </div>
+
+    <h2 id="gotchas"><span data-lang="zh">两个已知的规范冲突</span><span data-lang="en">Two known spec conflicts</span></h2>
+    <ul>
+      <li data-lang="zh"><code>AGENTS.md</code> 写着「不做日期选择器」，但 P2 表里有 <code>date-picker</code>。按 P2 执行：只做「框 + 弹层」，日历本体是独立的 <code>FCalendar</code>，都不做时区换算、不做区间、不做业务格式化。</li>
+      <li data-lang="en"><code>AGENTS.md</code> says “no date picker”, yet the P2 table lists <code>date-picker</code>. The P2 table wins: the picker is only a field plus a popup, the calendar is a separate <code>FCalendar</code>, and neither does time zones, ranges or business formatting.</li>
+      <li data-lang="zh"><code>AGENTS.md</code> 的目录清单只列了四份 core css，实际多一份 <code>base.css</code> 放公共骨架，四份规则层没动。</li>
+      <li data-lang="en"><code>AGENTS.md</code> lists four core CSS files; in reality there is a fifth, <code>base.css</code>, holding the shared skeleton. The four rule layers are unchanged.</li>
+    </ul>
+
+    <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
+    <ul>
+      <li><a href="index.html"><span data-lang="zh">说明：三条纪律与覆盖范围</span><span data-lang="en">Overview: three rules and coverage</span></a></li>
+      <li><a href="reference.html"><span data-lang="zh">参考：token 生成、工厂与焦点环</span><span data-lang="en">Reference: token generation, factories and focus</span></a></li>
+      <li><a href="../xgstudio-cpp-ui-pro/index.html"><span data-lang="zh">UI-Pro：同一套规范的桌面实现</span><span data-lang="en">UI-Pro: the desktop implementation of the same spec</span></a></li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="Visual Desktop · 说明" data-en="Visual Desktop · Overview">Visual Desktop · 说明</title>
+<meta name="description" content="Visual Desktop 项目说明：Windows 桌面层替代品，D3D11 + HLSL 渲染，Direct2D 只画文字。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>Visual Desktop</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">说明</span><span data-lang="en">Overview</span>
+    </p>
+
+    <h1>Visual Desktop</h1>
+    <p class="sub" data-lang="zh">给 Windows 换一层桌面：壁纸、自由摆放的图标网格、横向分页、跟着壁纸走主题色。一期只做桌面层，不动任务栏和窗口管理。</p>
+    <p class="sub" data-lang="en">A replacement desktop layer for Windows: wallpaper, a freely arranged icon grid, horizontal pages and a theme colour pulled from the wallpaper. Phase one covers the desktop only — not the taskbar, not window management.</p>
+    <div class="doc-meta"><span class="chip">C++17</span><span class="chip">Direct3D 11</span><span class="chip">HLSL</span><span class="chip">Direct2D / DirectWrite</span><span class="chip">Wails</span><span class="chip">AGPL-3.0</span></div>
+
+    <figure class="shot">
+      <img src="../../assets/img/visual-desktop.png" alt="Visual Desktop 桌面" loading="lazy">
+      <figcaption><span data-lang="zh">离屏快照（<code>--snapshot</code>）：卷曲缎带壁纸、F 与 Dev 两组半透明磁贴、页码圆点、底部 Dock</span><span data-lang="en">Off-screen snapshot (<code>--snapshot</code>): curled-ribbon wallpaper, translucent F and Dev tiles, page dots, bottom dock</span></figcaption>
+    </figure>
+
+    <h2 id="what"><span data-lang="zh">这是什么</span><span data-lang="en">What it is</span></h2>
+    <p data-lang="zh">它不是把 explorer 的桌面画得更漂亮，而是<strong>另起一层</strong>：把窗口挂到 Progman 上，自己接管壁纸与图标绘制。原来的 explorer 桌面窗口不隐藏，所以这层崩了、退了，原生桌面立刻还在，不会出现「桌面没了」的黑屏。</p>
+    <p data-lang="en">It does not repaint Explorer’s desktop prettier; it <strong>draws a layer of its own</strong>, hosting its window on Progman and owning the wallpaper and icon rendering. Explorer’s desktop window is never hidden, so if this layer crashes or exits, the native desktop is immediately back — no black screen, no “my desktop is gone”.</p>
+
+    <div class="cards">
+      <div class="card"><b><span data-lang="zh">分页式图标网格</span><span data-lang="en">Paged icon grid</span></b><p data-lang="zh">每页最多 16 × 10 格，Android 式从左到右排满一行再换行，可切成按列优先。</p><p data-lang="en">Up to 16 × 10 cells per page, Android-style row-major by default, switchable to column-major.</p></div>
+      <div class="card"><b><span data-lang="zh">拖拽即配置</span><span data-lang="en">Drag to configure</span></b><p data-lang="zh">拖动换格、目标被占就把原图标顶到最近空位，位置自动写回 settings.json。</p><p data-lang="en">Drag to move; if the target is taken, the occupant is pushed to the nearest free cell. Positions are written back to settings.json.</p></div>
+      <div class="card"><b><span data-lang="zh">主题取自壁纸</span><span data-lang="en">Theme from wallpaper</span></b><p data-lang="zh">默认 <code>auto</code> 从壁纸提色，也可 <code>custom</code> 指定种子色。改配置 1 秒内生效。</p><p data-lang="en"><code>auto</code> extracts a colour from the wallpaper; <code>custom</code> uses a seed. Config changes apply within a second.</p></div>
+      <div class="card"><b><span data-lang="zh">离屏出图</span><span data-lang="en">Off-screen snapshot</span></b><p data-lang="zh"><code>--snapshot</code> 渲染到 PNG，全程不碰真实桌面——截图与调试都走这条路。</p><p data-lang="en"><code>--snapshot</code> renders to PNG without touching the real desktop — the path for screenshots and debugging.</p></div>
+    </div>
+
+    <h2 id="interface"><span data-lang="zh">界面与操作</span><span data-lang="en">Interface and controls</span></h2>
+    <p data-lang="zh">视觉语言偏「移动桌面」而不是 Windows 桌面：图标是圆角磁贴，选中是一圈高亮，翻页时整层内容水平位移、松手按拖动速度吸附到最近的页，底部一排小圆点表示页码。底部还浮着一条 Dock（默认开启），画开始入口与时钟，不占内容区。</p>
+    <p data-lang="en">The visual language is closer to a mobile home screen than a Windows desktop: rounded tiles, a highlight ring for selection, and page turns that shift the whole layer horizontally and snap by fling velocity, with page dots underneath. A dock floats at the bottom (on by default) holding a start entry and a clock; it does not take grid space.</p>
+
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th><span data-lang="zh">操作</span><span data-lang="en">Action</span></th><th><span data-lang="zh">结果</span><span data-lang="en">Result</span></th></tr></thead>
+    <tbody>
+    <tr><td><span data-lang="zh">单击图标</span><span data-lang="en">Click an icon</span></td><td><span data-lang="zh">选中并高亮</span><span data-lang="en">Select and highlight</span></td></tr>
+    <tr><td><span data-lang="zh">双击图标</span><span data-lang="en">Double-click</span></td><td><span data-lang="zh">启动</span><span data-lang="en">Launch</span></td></tr>
+    <tr><td><span data-lang="zh">按住图标拖动</span><span data-lang="en">Drag an icon</span></td><td><span data-lang="zh">移到别的格子，占用时顶开</span><span data-lang="en">Move to another cell, pushing the occupant</span></td></tr>
+    <tr><td><span data-lang="zh">空白处左右拖动</span><span data-lang="en">Drag on empty space</span></td><td><span data-lang="zh">翻页，松手吸附</span><span data-lang="en">Turn the page, snap on release</span></td></tr>
+    <tr><td><span data-lang="zh">空白处单击</span><span data-lang="en">Click empty space</span></td><td><span data-lang="zh">取消选中</span><span data-lang="en">Clear selection</span></td></tr>
+    <tr><td><span data-lang="zh">右键</span><span data-lang="en">Right-click</span></td><td><span data-lang="zh">新建空白页 / 删除当前页</span><span data-lang="en">Add a blank page / delete the current page</span></td></tr>
+    <tr><td><span data-lang="zh">滚轮</span><span data-lang="en">Wheel</span></td><td><span data-lang="zh">翻页</span><span data-lang="en">Turn the page</span></td></tr>
+    </tbody></table></div>
+
+    <h2 id="stack"><span data-lang="zh">技术栈</span><span data-lang="en">Stack</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th><span data-lang="zh">层</span><span data-lang="en">Layer</span></th><th><span data-lang="zh">技术</span><span data-lang="en">Tech</span></th></tr></thead>
+    <tbody>
+    <tr><td><span data-lang="zh">桌面本体</span><span data-lang="en">Desktop module</span></td><td><span data-lang="zh">C++17、Direct3D 11 + HLSL 画几何与材质、Direct2D + DirectWrite 只画文字</span><span data-lang="en">C++17; Direct3D 11 + HLSL for geometry and materials; Direct2D + DirectWrite for text only</span></td></tr>
+    <tr><td><span data-lang="zh">设置窗口</span><span data-lang="en">Settings window</span></td><td><span data-lang="zh">Go + Wails，前端 TypeScript / Vite；通过命名管道把整份配置交给主进程</span><span data-lang="en">Go + Wails with a TypeScript / Vite front end; hands the whole config to the main process over a named pipe</span></td></tr>
+    <tr><td><span data-lang="zh">公共层</span><span data-lang="en">Shared layer</span></td><td><span data-lang="zh">链接 XGStudio-cpp-Core 的 DLL 版：xglog / xgcfg / xgfs / xgshell / xgsystheme / xgwatch / xgthread / xgipc</span><span data-lang="en">Links the DLL build of XGStudio-cpp-Core: xglog, xgcfg, xgfs, xgshell, xgsystheme, xgwatch, xgthread, xgipc</span></td></tr>
+    <tr><td><span data-lang="zh">构建</span><span data-lang="en">Build</span></td><td><span data-lang="zh">CMake + Visual Studio 17 2022；<code>vds</code> 目标额外需要 Go / Node</span><span data-lang="en">CMake + Visual Studio 17 2022; the <code>vds</code> target additionally needs Go and Node</span></td></tr>
+    </tbody></table></div>
+
+    <h2 id="limits"><span data-lang="zh">边界</span><span data-lang="en">Limits</span></h2>
+    <ul>
+      <li data-lang="zh">一期只有桌面层：没有任务栏替代、没有窗口管理、没有开始菜单、没有多显示器独立布局。</li>
+      <li data-lang="en">Phase one is the desktop layer only: no taskbar replacement, no window management, no start menu, no per-monitor layouts.</li>
+      <li data-lang="zh">图标来自桌面目录里的 <code>.lnk</code> / 文件，不是注册表里的开始菜单全集；没有缩略图、没有实时刷新监听之外的花样。</li>
+      <li data-lang="en">Icons come from shortcuts and files in the desktop folder, not the whole start-menu set from the registry; no thumbnails, nothing beyond the file-watch refresh.</li>
+      <li data-lang="zh">许可证 AGPL-3.0：分发二进制或提供网络服务时需同时提供完整对应源码。</li>
+      <li data-lang="en">Licensed AGPL-3.0: distributing binaries or offering the program over a network requires providing the complete corresponding source.</li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

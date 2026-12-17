@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="Material-Collection · 开发" data-en="Material-Collection · Development">Material-Collection · 开发</title>
+<meta name="description" content="Material-Collection 开发文档：目录、构建、离屏命令行与页面参数接入。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>Material-Collection</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">开发</span><span data-lang="en">Development</span>
+    </p>
+
+    <h1><span data-lang="zh">开发</span><span data-lang="en">Development</span></h1>
+    <p class="sub" data-lang="zh">目录怎么分、C++ 版怎么构建、离屏命令行有哪些参数、WebGL / CSS 页面怎么加一种新材质。</p>
+    <p class="sub" data-lang="en">How the tree splits, how the C++ app is built, which off-screen flags exist, and how to add a material to the WebGL / CSS pages.</p>
+    <div class="doc-meta"><span class="chip">CMake</span><span class="chip">HLSL</span><span class="chip">WebGL 2</span><span class="chip">static HTML</span></div>
+
+    <h2 id="tree"><span data-lang="zh">目录结构</span><span data-lang="en">Repository layout</span></h2>
+    <div class="tree-box"><pre>Material-Collection/
+├─ Direct3D11/                     可运行的窗口程序（交付主体）
+│  ├─ CMakeLists.txt
+│  ├─ assets/shaders/Material.hlsl 材质合成（与 major 一致）
+│  ├─ src/
+│  │  ├─ MaterialRenderer.cpp/.h   设备、纹理、模糊、合成、BlitTo
+│  │  ├─ MaterialCatalog.cpp/.h    分类表 + 布局（窗口与离屏共用）
+│  │  ├─ Backdrop.cpp/.h           程序化背景：卷曲缎带 / 测试卡
+│  │  ├─ App.cpp/.h                窗口壳、键位、交换链
+│  │  └─ main.cpp                  入口：无参建窗，--offscreen 出图
+│  └─ .shots/                      离屏出图样本（不入库）
+├─ WebGL/                          静态页面，与源工程同构
+│  ├─ index.html                   材质索引
+│  ├─ common/                      backdrop.js · engine.js · ui.css
+│  └─ Solid/ Smoke/ Standard/ Acrylic/ Mica/ MicaAlt/
+├─ CSS/                            backdrop-filter 版
+│  ├─ index.html
+│  ├─ common/                      backdrop.js · kit.js · material.css · ui.css
+│  └─ （与 WebGL 一一对应）
+├─ Direct2D1.1/                    预留，暂无实现
+├─ OpenGL/                         预留，暂无实现
+├─ LICENSE                          MIT
+└─ README.md</pre></div>
+
+    <h2 id="build"><span data-lang="zh">构建（C++）</span><span data-lang="en">Build (C++)</span></h2>
+    <pre data-file="powershell">cmake -S Direct3D11 -B Direct3D11/.build -G "Visual Studio 17 2022" -A x64
+cmake --build Direct3D11/.build --config Release
+Direct3D11/.build/Release/MaterialCollection.exe</pre>
+    <p data-lang="zh">exe 同级需要 <code>shaders/Material.hlsl</code>，CMake 在 POST_BUILD 时自动复制；shader 是运行期编译的，改完不用重编 exe，重开程序即可。</p>
+    <p data-lang="en">The exe needs <code>shaders/Material.hlsl</code> next to it, copied by a POST_BUILD step. The shader is compiled at runtime, so edits need only a restart, not a rebuild.</p>
+
+    <h2 id="cli"><span data-lang="zh">离屏出图</span><span data-lang="en">Off-screen rendering</span></h2>
+    <pre data-file="powershell">MaterialCollection.exe --offscreen out.png --material acrylic --w 1440 --h 810
+MaterialCollection.exe --offscreen std.png --material standard --dark
+MaterialCollection.exe --offscreen all.png --gallery --testcard</pre>
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th><span data-lang="zh">参数</span><span data-lang="en">Flag</span></th><th><span data-lang="zh">取值</span><span data-lang="en">Values</span></th></tr></thead>
+    <tbody>
+    <tr><td><code>--material</code></td><td><code>solid</code> / <code>smoke</code> / <code>standard</code> / <code>acrylic</code> / <code>mica</code> / <code>mica-alt</code>（或 1…6）</td></tr>
+    <tr><td><code>--w</code> / <code>--h</code></td><td><span data-lang="zh">输出尺寸，默认 1440 × 810</span><span data-lang="en">Output size, 1440 × 810 by default</span></td></tr>
+    <tr><td><code>--dark</code></td><td><span data-lang="zh">深色主题</span><span data-lang="en">Dark theme</span></td></tr>
+    <tr><td><code>--gallery</code></td><td><span data-lang="zh">六类一屏对照</span><span data-lang="en">All six classes on one screen</span></td></tr>
+    <tr><td><code>--testcard</code></td><td><span data-lang="zh">换成测试卡背景</span><span data-lang="en">Use the test-card backdrop</span></td></tr>
+    </tbody></table></div>
+
+    <h2 id="keys"><span data-lang="zh">窗口键位</span><span data-lang="en">Window keys</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th><span data-lang="zh">键</span><span data-lang="en">Key</span></th><th><span data-lang="zh">作用</span><span data-lang="en">Action</span></th></tr></thead>
+    <tbody>
+    <tr><td>← / → <span data-lang="zh">或</span><span data-lang="en">or</span> 1…6</td><td><span data-lang="zh">切换材质</span><span data-lang="en">Cycle materials</span></td></tr>
+    <tr><td>T</td><td><span data-lang="zh">浅色 / 深色</span><span data-lang="en">Light / dark</span></td></tr>
+    <tr><td>B</td><td><span data-lang="zh">背景：卷曲缎带 / 测试卡</span><span data-lang="en">Backdrop: ribbon / test card</span></td></tr>
+    <tr><td>V <span data-lang="zh">或空格</span><span data-lang="en">or Space</span></td><td><span data-lang="zh">画廊（六类一屏）</span><span data-lang="en">Gallery (six classes on one screen)</span></td></tr>
+    <tr><td>Esc</td><td><span data-lang="zh">退出</span><span data-lang="en">Quit</span></td></tr>
+    </tbody></table></div>
+
+    <h2 id="web"><span data-lang="zh">WebGL / CSS 页面怎么加材质</span><span data-lang="en">Adding a material to the WebGL / CSS pages</span></h2>
+    <p data-lang="zh">每个材质目录只有一个 <code>index.html</code>，页面只声明参数，逻辑全在 <code>common/</code>：WebGL 是 <code>engine.js</code>（shader / FBO / 布局）+ <code>backdrop.js</code>；CSS 是 <code>kit.js</code>（装配）+ <code>material.css</code>（材质层）。新增一种材质 = 复制一个目录，改里面的参数对象。</p>
+    <p data-lang="en">Each material directory holds only an <code>index.html</code> that declares parameters; all logic lives in <code>common/</code>: for WebGL that is <code>engine.js</code> (shaders, FBOs, layout) plus <code>backdrop.js</code>; for CSS it is <code>kit.js</code> (assembly) plus <code>material.css</code>. Adding a material means copying a directory and changing the parameter object.</p>
+
+    <pre data-file="WebGL/Acrylic/index.html (simplified)">&lt;script type="module"&gt;
+  import { run } from '../common/engine.js';
+  run({
+    material: 'acrylic',
+    blur: 2.0, passes: 3, saturate: 1.0,
+    tint: 'rgba(252,252,252,0.22)', lum: { level: 0.80, alpha: 1.0 },
+    noise: 0.035, stroke: 0.10, radius: 24,
+    dark: { blur: 2.0, passes: 3, tint: 'rgba(44,44,44,0.72)' },
+  });
+&lt;/script&gt;</pre>
+
+    <div class="note">
+      <p data-lang="zh">改任何参数都要同步三处：<code>Direct3D11</code> 的 catalog、<code>WebGL</code> 的页面对象、<code>CSS</code> 的页面对象。数值唯一的来源是 <code>MaterialRenderer.cpp</code> 的 <code>MakeMaterial()</code>——先改那里，再往下同步。</p>
+      <p data-lang="en">Any parameter change must land in three places: the D3D11 catalog, the WebGL page object and the CSS page object. The single source of numbers is <code>MakeMaterial()</code> in <code>MaterialRenderer.cpp</code> — change it there first, then propagate.</p>
+    </div>
+
+    <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
+    <ul>
+      <li><a href="index.html"><span data-lang="zh">说明：六类材质与三份实现</span><span data-lang="en">Overview: six classes, three implementations</span></a></li>
+      <li><a href="reference.html"><span data-lang="zh">参考：参数表、混合链与模糊核</span><span data-lang="en">Reference: parameters, blend chain and blur kernel</span></a></li>
+      <li><a href="../xgstudio-cpp-ui-pro/reference.html"><span data-lang="zh">UI-Pro：Mica / Acrylic 在控件库里的用法</span><span data-lang="en">UI-Pro: how Mica / Acrylic are used in the control library</span></a></li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-zh="BitFlow · 开发" data-en="BitFlow · Development">BitFlow · 开发</title>
-<meta name="description" content="BitFlow 开发文档：源码模块、构建、资源内嵌与应用数据。">
+<meta name="description" content="BitFlow 开发文档：技术栈、目录结构、桥协议、设置项与构建。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../assets/css/site.css">
 </head>
@@ -27,94 +27,110 @@
     </p>
 
     <h1><span data-lang="zh">开发</span><span data-lang="en">Development</span></h1>
-    <p class="sub" data-lang="zh">给要改 BitFlow 的人：五个源文件各自负责什么、资源怎么嵌进 exe、构建只要两条命令、数据落在哪个目录。</p>
-    <p class="sub" data-lang="en">For anyone modifying BitFlow: what each of the five sources owns, how assets get embedded, the two-line build, and where data lives.</p>
-    <div class="doc-meta"><span class="chip">CMake</span><span class="chip">WebView2</span><span class="chip">XGDL</span><span class="chip">GPL-3.0-or-later</span></div>
+    <p class="sub" data-lang="zh">给要改这个终端的人：目录怎么分、桥协议有哪些命令、设置项长什么样、数据落在哪、怎么构建。</p>
+    <p class="sub" data-lang="en">For anyone changing this terminal: how the tree splits, which bridge commands exist, what the settings look like, where data lives and how to build.</p>
+    <div class="doc-meta"><span class="chip">CMake</span><span class="chip">MSVC 2022</span><span class="chip">ConPTY</span><span class="chip">GPL-3.0</span></div>
 
-    <h2 id="stack"><span data-lang="zh">精确技术栈</span><span data-lang="en">Exact stack</span></h2>
+    <h2 id="stack"><span data-lang="zh">技术栈</span><span data-lang="en">Stack</span></h2>
     <div class="table-wrap">
     <table>
-    <thead><tr>
-    <th><span data-lang="zh">项</span><span data-lang="en">Item</span></th>
-    <th><span data-lang="zh">值</span><span data-lang="en">Value</span></th>
-    </tr></thead>
+    <thead><tr><th><span data-lang="zh">项</span><span data-lang="en">Item</span></th><th><span data-lang="zh">值</span><span data-lang="en">Value</span></th></tr></thead>
     <tbody>
-    <tr><td><span data-lang="zh">语言</span><span data-lang="en">Language</span></td><td>C++17（MSVC x64）</td></tr>
-    <tr><td><span data-lang="zh">构建</span><span data-lang="en">Build</span></td><td>CMake ≥ 3.20，Visual Studio 17 2022 生成器</td></tr>
-    <tr><td><span data-lang="zh">渲染</span><span data-lang="en">Rendering</span></td><td>WebView2（WebView2LoaderStatic，无额外 DLL）</td></tr>
-    <tr><td><span data-lang="zh">前端</span><span data-lang="en">Front end</span></td><td><span data-lang="zh">原生 HTML / CSS / JS，Fluent 2 令牌，无构建链</span><span data-lang="en">Plain HTML / CSS / JS, Fluent 2 tokens, no build step</span></td></tr>
-    <tr><td><span data-lang="zh">下载</span><span data-lang="en">Download</span></td><td><span data-lang="zh">aria2c（GPL-2.0，随 exe 同级分发）+ 内置 XGDL（Apache-2.0）</span><span data-lang="en">aria2c (GPL-2.0, shipped next to the exe) plus the built-in XGDL (Apache-2.0)</span></td></tr>
-    <tr><td><span data-lang="zh">公共库</span><span data-lang="en">Shared libs</span></td><td><span data-lang="zh">XGStudio-cpp-Core 子集，vendored</span><span data-lang="en">XGStudio-cpp-Core subset, vendored</span></td></tr>
-    <tr><td><span data-lang="zh">系统</span><span data-lang="en">OS</span></td><td><span data-lang="zh">Windows 10 / 11 x64</span><span data-lang="en">Windows 10 / 11 x64</span></td></tr>
+    <tr><td><span data-lang="zh">语言</span><span data-lang="en">Language</span></td><td>C++17（后端）、ES2020（前端，无构建链）</td></tr>
+    <tr><td><span data-lang="zh">编译器 / SDK</span><span data-lang="en">Compiler / SDK</span></td><td><span data-lang="zh">MSVC x64（VS 2022），Windows 10 SDK ≥ 10.0.19041（ConPTY）</span><span data-lang="en">MSVC x64 (VS 2022), Windows 10 SDK ≥ 10.0.19041 (ConPTY)</span></td></tr>
+    <tr><td><span data-lang="zh">构建</span><span data-lang="en">Build</span></td><td><span data-lang="zh">CMake ≥ 3.20，VS 17 2022 生成器</span><span data-lang="en">CMake ≥ 3.20, VS 17 2022 generator</span></td></tr>
+    <tr><td><span data-lang="zh">终端</span><span data-lang="en">Terminal</span></td><td><code>CreatePseudoConsole</code> / <code>ResizePseudoConsole</code> / <code>ClosePseudoConsole</code></td></tr>
+    <tr><td><span data-lang="zh">外壳</span><span data-lang="en">Shell</span></td><td>WebView2（<code>WebView2LoaderStatic</code>）+ RCDATA 资源服务</td></tr>
+    <tr><td><span data-lang="zh">前端</span><span data-lang="en">Front end</span></td><td>xterm.js 5.3 + xterm-addon-fit 0.8（MIT），VanillaJS</td></tr>
+    <tr><td><span data-lang="zh">内建</span><span data-lang="en">Core</span></td><td><span data-lang="zh"><code>vendor/core</code>：13 个模块（Apache-2.0）+ 静态 libcurl</span><span data-lang="en"><code>vendor/core</code>: 13 modules (Apache-2.0) + static libcurl</span></td></tr>
     <tr><td><span data-lang="zh">许可</span><span data-lang="en">License</span></td><td>GPL-3.0-or-later</td></tr>
     </tbody></table></div>
+
     <h2 id="tree"><span data-lang="zh">目录结构</span><span data-lang="en">Repository layout</span></h2>
-    <div class="tree-box"><pre>XGStudio-Bitflow/
-├─ CMakeLists.txt                宿主工程
-├─ cmake/embed_web_assets.cmake  把 web/ 打成 RCDATA，生成资源表
+    <div class="tree-box"><pre>BitFlow/
+├─ CMakeLists.txt                 宿主工程
+├─ cmake/embed_web_assets.cmake   把 web/ 打成 RCDATA，生成资源表
 ├─ src/
-│  ├─ main.cpp                   Win32 窗口 + WebView2 宿主 + 主题/DPI + 资源服务
-│  ├─ bridge.h/.cpp              JS ↔ C++ 命令桥（27 KB）
-│  ├─ settings.h/.cpp            设置结构、加载/保存、应用数据目录
-│  ├─ terminal.h/.cpp            终端命令解析 + core 模块调用
-│  ├─ json.h                     极简 JSON 解析 / 序列化
-│  └─ text.h                     UTF-8 ↔ UTF-16
-├─ web/                          前端源码（index.html / css / js）
+│  ├─ main.cpp                    Win32 窗口 + WebView2 宿主 + 主题/DPI + 资源服务 + 20 ms 定时器
+│  ├─ pty.h/.cpp                  ConPTY 封装：CreatePseudoConsole + STARTUPINFOEX + 读线程
+│  ├─ bridge.h/.cpp               JS ↔ C++ 命令桥：会话、tick、命令分发、AsyncBus
+│  ├─ settings.h/.cpp             设置结构、加载/保存、应用数据目录
+│  ├─ terminal.h/.cpp             内置命令：解析 + core 模块调用
+│  ├─ json.h                      极简 JSON 解析 / 序列化
+│  └─ text.h                      UTF-8 ↔ UTF-16
+├─ web/
+│  ├─ index.html                  会话 rail / 终端 / 设置 dialog / 命令 dialog
+│  ├─ css/app.css                 Fluent 2 令牌与布局
+│  ├─ js/app.js                   多会话、xterm 实例、桥接、命令面板
+│  └─ vendor/                     xterm.js + css + xterm-addon-fit.js
 ├─ vendor/
-│  ├─ xgdl/                      XGDL + 静态 libcurl
-│  ├─ aria2/                     aria2c.exe 与许可文本
-│  ├─ core/                      Core 子集（cfg crypto fs log net proc secure zip）
-│  └─ webview2/                  SDK 头文件与 x64 静态 loader
-└─ LICENSE</pre></div>
-    <h2 id="modules"><span data-lang="zh">源码模块</span><span data-lang="en">Source modules</span></h2>
+│  ├─ core/                       XGStudio-cpp-Core（modCfg … modWatch）+ libcurl
+│  └─ webview2/                   WebView2 SDK 头文件与 x64 静态 loader
+└─ .tmp/                          截图等临时产物（不入库）</pre></div>
+
+    <h2 id="bridge"><span data-lang="zh">桥协议</span><span data-lang="en">Bridge protocol</span></h2>
+    <p data-lang="zh">页面 → 宿主统一是 <code>{rid, cmd, ...参数}</code>，同步返回 <code>{type:"reply", rid, ok, data|error}</code>；异步结果按 type 另行推送。</p>
+    <p data-lang="en">Page → host is always <code>{rid, cmd, ...args}</code>, answered synchronously with <code>{type:"reply", rid, ok, data|error}</code>; asynchronous results arrive separately by type.</p>
     <div class="table-wrap">
     <table>
-    <thead><tr>
-    <th><span data-lang="zh">文件</span><span data-lang="en">File</span></th>
-    <th><span data-lang="zh">职责</span><span data-lang="en">Responsibility</span></th>
-    </tr></thead>
+    <thead><tr><th><span data-lang="zh">cmd</span><span data-lang="en">cmd</span></th><th><span data-lang="zh">参数</span><span data-lang="en">Args</span></th><th><span data-lang="zh">说明</span><span data-lang="en">Notes</span></th></tr></thead>
     <tbody>
-    <tr><td><code>main.cpp</code></td><td><span data-lang="zh">窗口、DPI、DWM 主题、WebView2 初始化、资源服务、定时器</span><span data-lang="en">Window, DPI, DWM theme, WebView2 init, resource serving, timers</span></td></tr>
-    <tr><td><code>bridge.cpp</code></td><td><span data-lang="zh">命令分发、XGDL 管理器、异步任务总线、tick 聚合</span><span data-lang="en">Command dispatch, XGDL manager, async bus, tick aggregation</span></td></tr>
-    <tr><td><code>settings.cpp</code></td><td><span data-lang="zh">settings.json 读写（xgcfg 原子写）、安装 ID</span><span data-lang="en">settings.json I/O via xgcfg atomic writes, install id</span></td></tr>
-    <tr><td><code>terminal.cpp</code></td><td><span data-lang="zh">命令解析与 30+ 子命令实现</span><span data-lang="en">Command parsing and 30+ subcommands</span></td></tr>
-    <tr><td><code>json.h</code></td><td><span data-lang="zh">写入器与极简解析，避免引入 nlohmann</span><span data-lang="en">Writer and minimal parser, avoiding a nlohmann dependency</span></td></tr>
+    <tr><td><code>app.info</code></td><td>—</td><td><span data-lang="zh">名称、版本、主题、平台</span><span data-lang="en">Name, version, theme, platform</span></td></tr>
+    <tr><td><code>settings.get</code></td><td>—</td><td><span data-lang="zh">全部设置项 + <code>installId</code> / <code>logDir</code> / <code>settingsPath</code></span><span data-lang="en">All settings plus <code>installId</code> / <code>logDir</code> / <code>settingsPath</code></span></td></tr>
+    <tr><td><code>settings.set</code></td><td><code>shell</code> <code>shellPath</code> <code>startDir</code> <code>fontFamily</code> <code>fontSize</code> <code>scrollback</code> <code>cursorStyle</code> <code>logLevel</code> <code>probeUrl</code></td><td><span data-lang="zh">保存并立即应用日志级别</span><span data-lang="en">Persist and apply the log level immediately</span></td></tr>
+    <tr><td><code>term.start</code></td><td><code>shell</code> <code>cols</code> <code>rows</code> <code>cwd</code></td><td><span data-lang="zh">新建 ConPTY 会话，返回 <code>id</code> / <code>pid</code> / <code>shell</code></span><span data-lang="en">Create a ConPTY session; returns <code>id</code> / <code>pid</code> / <code>shell</code></span></td></tr>
+    <tr><td><code>term.input</code></td><td><code>id</code> <code>data</code></td><td><span data-lang="zh">按键写入 PTY</span><span data-lang="en">Write keystrokes to the PTY</span></td></tr>
+    <tr><td><code>term.resize</code></td><td><code>id</code> <code>cols</code> <code>rows</code></td><td><span data-lang="zh">调整伪控制台尺寸</span><span data-lang="en">Resize the pseudo console</span></td></tr>
+    <tr><td><code>term.close</code></td><td><code>id</code></td><td><span data-lang="zh">TerminateProcess → ClosePseudoConsole → 关管道</span><span data-lang="en">TerminateProcess → ClosePseudoConsole → close pipes</span></td></tr>
+    <tr><td><code>term.list</code></td><td>—</td><td><span data-lang="zh">当前会话列表</span><span data-lang="en">Current sessions</span></td></tr>
+    <tr><td><code>term.exec</code></td><td><code>line</code></td><td><span data-lang="zh">执行内置命令，结果异步回 <code>term.result</code></span><span data-lang="en">Run a built-in command; result arrives as <code>term.result</code></span></td></tr>
+    <tr><td><code>net.probe</code></td><td><code>url</code>（可省略）</td><td><span data-lang="zh">测速，结果异步回 <code>probe</code></span><span data-lang="en">Speed test; result arrives as <code>probe</code></span></td></tr>
+    <tr><td><code>shell.reveal</code> / <code>shell.openUrl</code></td><td><code>path</code> / <code>url</code></td><td><span data-lang="zh">资源管理器定位 / 系统浏览器打开</span><span data-lang="en">Reveal in Explorer / open in the browser</span></td></tr>
+    <tr><td><code>log.revealDir</code></td><td>—</td><td><span data-lang="zh">打开日志目录</span><span data-lang="en">Open the log directory</span></td></tr>
     </tbody></table></div>
+    <p data-lang="zh">上行事件：<code>reply</code>、<code>term.data</code>（<code>{id, data: base64}</code>）、<code>term.result</code>（<code>{lines:[{kind,text}]}</code>）、<code>tick</code>（<code>{sessions, logs}</code>）、<code>probe</code>、<code>theme</code>。</p>
+    <p data-lang="en">Upstream events: <code>reply</code>, <code>term.data</code> (<code>{id, data: base64}</code>), <code>term.result</code> (<code>{lines:[{kind,text}]}</code>), <code>tick</code> (<code>{sessions, logs}</code>), <code>probe</code>, <code>theme</code>.</p>
+
+    <h2 id="settings"><span data-lang="zh">设置项</span><span data-lang="en">Settings</span></h2>
+    <pre data-file="src/settings.h">struct Settings {
+    std::string shell = "pwsh";          // pwsh | powershell | cmd | custom
+    std::string shellPath;               // shell=custom 时使用
+    std::string startDir;                // 留空 = 用户主目录
+    std::string fontFamily = "Cascadia Mono";
+    int         fontSize = 14;
+    int         scrollback = 8000;
+    std::string cursorStyle = "bar";     // bar | block | underline
+    std::string logLevel = "debug";
+    std::string probeUrl = "https://mirrors.aliyun.com/ubuntu/ls-lR.gz";
+    std::string installId;
+};</pre>
+    <p data-lang="zh">落盘走 <code>xgcfg</code> 的点路径 + 原子写；<code>cfg dump</code> / <code>cfg set</code> 内置命令操作的是同一个文件，改完重启生效（<code>log level</code> 例外，立即生效）。</p>
+    <p data-lang="en">Persistence goes through <code>xgcfg</code> dot-path access with atomic writes; the <code>cfg dump</code> / <code>cfg set</code> commands edit the same file, effective after restart (except <code>log level</code>, which applies immediately).</p>
+
+    <h2 id="data"><span data-lang="zh">数据目录</span><span data-lang="en">Data directories</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th><span data-lang="zh">路径</span><span data-lang="en">Path</span></th><th><span data-lang="zh">内容</span><span data-lang="en">Contents</span></th></tr></thead>
+    <tbody>
+    <tr><td><code>%LOCALAPPDATA%\XGStudio\BitFlow\settings.json</code></td><td><span data-lang="zh">全部设置，原子写</span><span data-lang="en">All settings, written atomically</span></td></tr>
+    <tr><td><code>…\BitFlow\logs\bitflow.log</code></td><td><span data-lang="zh">8 MB 轮转，保留 8 份</span><span data-lang="en">8 MB rotation, 8 files kept</span></td></tr>
+    <tr><td><code>…\BitFlow\WebView2\</code></td><td><span data-lang="zh">浏览器用户数据（缓存、localStorage）</span><span data-lang="en">Browser user data (cache, localStorage)</span></td></tr>
+    </tbody></table></div>
+
     <h2 id="build"><span data-lang="zh">构建</span><span data-lang="en">Build</span></h2>
     <pre data-file="powershell">cmake -S . -B build -G "Visual Studio 17 2022" -A x64
-cmake --build build --config Release --parallel</pre>
-    <p data-lang="zh">产物是 <code>build/Release/Bitflow.exe</code> 与同目录的 <code>aria2c.exe</code>（post-build 步骤复制）。依赖只有 VS 2022、CMake 与 WebView2 Runtime。</p>
-    <p data-lang="en">Output is <code>build/Release/Bitflow.exe</code> with <code>aria2c.exe</code> copied next to it by a post-build step. Requirements: VS 2022, CMake and the WebView2 Runtime.</p>
-    <h2 id="data"><span data-lang="zh">应用数据</span><span data-lang="en">Application data</span></h2>
-    <div class="kv">
-    <dt><span data-lang="zh">根目录</span><span data-lang="en">Root</span></dt>
-    <dd><span data-lang="zh"><code>%LOCALAPPDATA%\XGStudio\BitFlow\</code></span><span data-lang="en"><code>%LOCALAPPDATA%\XGStudio\BitFlow\</code></span></dd>
-    <dt><span data-lang="zh">设置</span><span data-lang="en">Settings</span></dt>
-    <dd><span data-lang="zh"><code>settings.json</code>（原子写）</span><span data-lang="en"><code>settings.json</code> (atomic write)</span></dd>
-    <dt><span data-lang="zh">日志</span><span data-lang="en">Logs</span></dt>
-    <dd><span data-lang="zh"><code>logs\bitflow.log</code>，8 MB 轮转、保留 8 份</span><span data-lang="en"><code>logs\bitflow.log</code>, 8 MB rotation, 8 files kept</span></dd>
-    <dt><span data-lang="zh">浏览器数据</span><span data-lang="en">Browser data</span></dt>
-    <dd><span data-lang="zh"><code>WebView2\</code></span><span data-lang="en"><code>WebView2\</code></span></dd>
-    <dt><span data-lang="zh">下载默认目录</span><span data-lang="en">Default download dir</span></dt>
-    <dd><span data-lang="zh"><span data-lang="zh">系统「下载」文件夹</span><span data-lang="en">The system Downloads folder</span></span><span data-lang="en"><span data-lang="zh">可在设置里改</span><span data-lang="en">Configurable in settings</span></span></dd>
+cmake --build build --config Release --parallel
+# 产物：build\Release\Bitflow.exe（curl、xterm、WebView2 loader 全静态/内嵌）</pre>
+    <div class="note">
+      <p data-lang="zh">改前端不需要重新编译 C++，但要重新跑一次构建让 <code>embed_web_assets.cmake</code> 重新打包 RCDATA；页面在运行时是只读的，没有热重载。</p>
+      <p data-lang="en">Front-end edits need no C++ recompile, but the build must run again so <code>embed_web_assets.cmake</code> re-packs the RCDATA; pages are read-only at runtime with no hot reload.</p>
     </div>
-    <h2 id="limits"><span data-lang="zh">边界</span><span data-lang="en">Limits</span></h2>
-    <ul>
-    <li data-lang="zh">单任务暂停未实现，只有全局暂停；任务列表不持久化。</li>
-        <li data-lang="en">No per-task pause (only a global one); the task list is not persisted.</li>
-    <li data-lang="zh">分块粒度写死在 Bridge 里，512 KB、并发上限 32；<code>maxConnections</code> 上限 64。</li>
-        <li data-lang="en">Chunk size is hard-coded in Bridge at 512 KB with concurrency capped at 32; <code>maxConnections</code> is capped at 64.</li>
-    <li data-lang="zh">引擎参数改动需要重启进程。</li>
-        <li data-lang="en">Engine parameter changes need a process restart.</li>
-    <li data-lang="zh"><code>aria2Path</code> 设置项存在但尚未在界面暴露。</li>
-        <li data-lang="en"><code>aria2Path</code> exists in settings but is not exposed in the UI.</li>
-    </ul>
+
     <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
     <ul>
-    <li data-lang="zh"><a href="index.html">说明：功能与界面</a></li>
-        <li data-lang="en"><a href="index.html">Overview: features and interface</a></li>
-    <li data-lang="zh"><a href="reference.html">参考：桥协议与轮询</a></li>
-        <li data-lang="en"><a href="reference.html">Reference: bridge protocol and polling</a></li>
+      <li><a href="index.html"><span data-lang="zh">说明：定位、会话与内置命令</span><span data-lang="en">Overview: positioning, sessions and built-in commands</span></a></li>
+      <li><a href="reference.html"><span data-lang="zh">参考：ConPTY、tick、资源内嵌</span><span data-lang="en">Reference: ConPTY, tick, embedded assets</span></a></li>
+      <li><a href="../xgstudio-cpp-core/index.html"><span data-lang="zh">Core：内置命令背后的模块</span><span data-lang="en">Core: the modules behind the built-in commands</span></a></li>
     </ul>
 
     <nav id="pager" class="pager" aria-label="Page navigation"></nav>

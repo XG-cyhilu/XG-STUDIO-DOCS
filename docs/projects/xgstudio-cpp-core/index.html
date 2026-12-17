@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-zh="XGStudio-cpp-Core · 说明" data-en="XGStudio-cpp-Core · Overview">XGStudio-cpp-Core · 说明</title>
-<meta name="description" content="XGStudio-cpp-Core 项目说明：13 个可独立取用的 C++17 基础模块、技术栈与接口形态。">
+<meta name="description" content="XGStudio-cpp-Core 项目说明：19 个可独立取用的 C++17 基础模块、技术栈与接口形态。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../assets/css/site.css">
 </head>
@@ -27,8 +27,8 @@
     </p>
 
     <h1><span data-lang="zh">项目说明</span><span data-lang="en">Project Overview</span></h1>
-    <p class="sub" data-lang="zh">XGstudio 的 C++ 公共组件聚合库，13 个模块各自独立，版本 1.0.0 Beta，Apache-2.0 许可。</p>
-    <p class="sub" data-lang="en">XGstudio's aggregate of C++ component libraries — 13 independent modules, version 1.0.0 Beta, Apache-2.0.</p>
+    <p class="sub" data-lang="zh">XGstudio 的 C++ 公共组件聚合库，19 个模块各自独立，版本 1.0.0 Beta，Apache-2.0 许可。</p>
+    <p class="sub" data-lang="en">XGstudio's aggregate of C++ component libraries — 19 independent modules, version 1.0.0 Beta, Apache-2.0.</p>
     <div class="doc-meta">
       <span class="chip">C++17</span>
       <span class="chip">CMake</span>
@@ -42,14 +42,15 @@
     <h2 id="what"><span data-lang="zh">这是什么</span><span data-lang="en">What it is</span></h2>
     <p data-lang="zh">
       这是一组面向 Windows 桌面程序的<strong>基础能力库</strong>：日志、子进程、摘要、差量补丁、目录监控、文件系统、配置、线程、
-      HTTP、编解码与密钥、桌面壳集成、崩溃转储，外加一个把它们收拢到一起的聚合头。
+      HTTP、编解码与密钥、桌面壳集成、崩溃转储、API Hook、多媒体与系统集成、本机 IPC，外加一个把它们收拢到一起的聚合头。
       每个模块都能单独拿走、单独构建，模块之间互不依赖。
     </p>
     <p data-lang="en">
       A set of <strong>foundational libraries</strong> for Windows desktop applications: logging, subprocesses,
       digests, binary patching, directory watching, filesystem, configuration, threading, HTTP, encoding and
-      key material, shell integration and crash dumps — plus an aggregate header tying them together. Each module
-      can be taken and built on its own; modules do not depend on one another.
+      key material, shell integration, crash dumps, API hooking, multimedia and system integration, local IPC —
+      plus an aggregate header tying them together. Each module can be taken and built on its own; modules do not
+      depend on one another.
     </p>
     <p data-lang="zh">
       库最初为 Void Craft Launcher 提供地基，但设计上不绑定任何产品：没有 UI、没有全局单例约定，
@@ -90,11 +91,17 @@
       <div class="cell"><b>XGSECURE</b><span data-lang="zh">Base64、随机数、HMAC、AES-GCM、PBKDF2</span><span data-lang="en">Base64, randomness, HMAC, AES-GCM, PBKDF2</span></div>
       <div class="cell"><b>XGSHELL</b><span data-lang="zh">单实例、协议关联、托盘、自启、提权</span><span data-lang="en">Single instance, protocols, tray, autostart, elevation</span></div>
       <div class="cell"><b>XGCRASH</b><span data-lang="zh">崩溃转储：SEH / terminate / VEH</span><span data-lang="en">Crash dumps: SEH / terminate / VEH</span></div>
+      <div class="cell"><b>XGHOOK</b><span data-lang="zh">内联 detour、IAT 替换、跨进程注入、键鼠钩子</span><span data-lang="en">Inline detours, IAT patching, cross-process injection, keyboard/mouse hooks</span></div>
+      <div class="cell"><b>XGMEDIA</b><span data-lang="zh">转义与编解码、媒体头解析、WIC、WASAPI、SMTC</span><span data-lang="en">Escapes, codecs, media headers, WIC, WASAPI, SMTC</span></div>
+      <div class="cell"><b>XGIPC</b><span data-lang="zh">命名管道、连接池、同步 / 异步广播</span><span data-lang="en">Named pipes, connection pool, sync / async broadcast</span></div>
+      <div class="cell"><b>XGSYSTEM</b><span data-lang="zh">深浅色、强调色、DPI、剪贴板、电源、系统广播</span><span data-lang="en">Theme, accent, DPI, clipboard, power, system broadcasts</span></div>
+      <div class="cell"><b>XGWINDOW</b><span data-lang="zh">置顶、DWM 圆角与深色标题栏、跨屏居中</span><span data-lang="en">Topmost, DWM corners and dark title bar, multi-monitor centring</span></div>
+      <div class="cell"><b>XGHOTKEY</b><span data-lang="zh">全局热键解析、注册、冲突检测与分发</span><span data-lang="en">Global hotkey parsing, registration, conflict detection and dispatch</span></div>
       <div class="cell"><b>XGCORE</b><span data-lang="zh">聚合头、版本与模块清单</span><span data-lang="en">Aggregate header, version and module list</span></div>
     </div>
     <div class="note">
-      <p data-lang="zh">较 0.9 相比，<code>XGDL</code>（下载）与 <code>XGZIP</code>（zip）已停止维护并从仓库移除：前者建议改用 Zoe 或 aria2，后者交给 zlib 即可。腾出的位置由 <code>XGPATCH</code> 与 <code>XGWATCH</code> 补上，所以模块总数仍是 13。</p>
-      <p data-lang="en">Compared with 0.9, <code>XGDL</code> (downloads) and <code>XGZIP</code> (zip) are retired and removed from the repository — use Zoe or aria2 for downloads, and zlib for zip. <code>XGPATCH</code> and <code>XGWATCH</code> take their place, so the module count stays at thirteen.</p>
+      <p data-lang="zh">2026 年 12 月的合并把模块理顺了一遍：<code>XGSYSTHEME</code> 并入 <code>XGSYSTEM</code>、<code>XGDECODE</code> 并入 <code>XGMEDIA</code>，同时新增 <code>XGIPC</code>、<code>XGWINDOW</code>、<code>XGHOTKEY</code>。<code>XGDL</code>（下载）与 <code>XGZIP</code>（zip）已停止维护并删除：前者建议改用 Zoe 或 aria2，后者交给 zlib 即可。这些都是破坏性变更，旧的 CMake 目标名与开关已不存在。</p>
+      <p data-lang="en">A December 2026 consolidation tidied the set: <code>XGSYSTHEME</code> folded into <code>XGSYSTEM</code> and <code>XGDECODE</code> into <code>XGMEDIA</code>, while <code>XGIPC</code>, <code>XGWINDOW</code> and <code>XGHOTKEY</code> arrived. <code>XGDL</code> (downloads) and <code>XGZIP</code> (zip) are retired and deleted — use Zoe or aria2 for downloads, and zlib for zip. All of these are breaking: the old CMake target names and switches no longer exist.</p>
     </div>
 
     <h2 id="interface"><span data-lang="zh">接口形态</span><span data-lang="en">Interface shape</span></h2>
@@ -120,7 +127,7 @@
       <dt><span data-lang="zh">依赖取向</span><span data-lang="en">Dependency stance</span></dt>
       <dd><span data-lang="zh">只引入 libcurl 一个外部依赖，其余能力尽量落在系统 API（CNG、Win32、DWM）。</span><span data-lang="en">Only one external dependency, libcurl; everything else stays on system APIs (CNG, Win32, DWM).</span></dd>
       <dt><span data-lang="zh">质量基线</span><span data-lang="en">Quality baseline</span></dt>
-      <dd><span data-lang="zh">13 条 ctest 用例，全部不出网；CI 在 windows-latest 上跑 configure → build → ctest。</span><span data-lang="en">13 ctest cases, none touching the network; CI runs configure → build → ctest on windows-latest.</span></dd>
+      <dd><span data-lang="zh">19 个模块目录各带一条 ctest（Hook 另拆三个目标），全部不出网；CI 在 windows-latest 上跑 configure → build → ctest，另可开 fuzz 与 bench。</span><span data-lang="en">Each of the 19 module directories ships a ctest case (Hook adds three more targets), none touching the network; CI runs configure → build → ctest on windows-latest, with optional fuzz and bench builds.</span></dd>
     </div>
 
     <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>

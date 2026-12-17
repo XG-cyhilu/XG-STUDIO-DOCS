@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="Visual Desktop · 参考" data-en="Visual Desktop · Reference">Visual Desktop · 参考</title>
+<meta name="description" content="Visual Desktop 参考：桌面宿主、网格与分页数学、弹簧动画与渲染分层。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>Visual Desktop</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">参考</span><span data-lang="en">Reference</span>
+    </p>
+
+    <h1><span data-lang="zh">参考</span><span data-lang="en">Reference</span></h1>
+    <p class="sub" data-lang="zh">桌面这一层怎么写出来的：挂到哪个窗口、网格怎么算、翻页的弹簧、拖拽落位怎么「顶开」，以及 D3D 与 D2D 怎么分工。</p>
+    <p class="sub" data-lang="en">How the desktop layer is actually drawn: which window it attaches to, how the grid maths works, the page spring, how a drop pushes an occupant aside, and how D3D and D2D split the work.</p>
+    <div class="doc-meta"><span class="chip">Progman</span><span class="chip">spring 650 / 0.9</span><span class="chip">D3D11</span><span class="chip">D2D text</span></div>
+
+    <h2 id="gallery"><span data-lang="zh">截图</span><span data-lang="en">Screens</span></h2>
+    <figure class="shot">
+      <img src="../../assets/img/visual-desktop.png" alt="Visual Desktop snapshot" loading="lazy">
+      <figcaption><span data-lang="zh">1600 × 900 离屏快照；同样的渲染路径下，窗口只是把 Target 换成交换链</span><span data-lang="en">A 1600 × 900 off-screen snapshot; the windowed path only swaps the render target for a swap chain</span></figcaption>
+    </figure>
+
+    <h2 id="host"><span data-lang="zh">宿主窗口：挂在 Progman 上</span><span data-lang="en">Host window: attaching to Progman</span></h2>
+    <p data-lang="zh"><code>SHELLDLL_DefView</code> 是子窗口，不能直接按类名在顶层找——必须逐个顶层窗口往下探。Win11 常见是 <code>DefView</code> 直接挂在 <code>Progman</code> 下；老一点的结构里它在独立 <code>WorkerW</code> 下，需要先给 <code>Progman</code> 发 <code>0x052C</code> 让它生出壁纸层再做判断。找到之后自己的窗口 <code>SetParent</code> 进去，explorer 的桌面窗口保持可见。</p>
+    <p data-lang="en"><code>SHELLDLL_DefView</code> is a child window, so you cannot find it by class name at top level — you have to walk top-level windows and descend. On Windows 11 it usually hangs directly off <code>Progman</code>; in older layouts it sits under a separate <code>WorkerW</code>, where you must first send <code>0x052C</code> to <code>Progman</code> so it spawns the wallpaper layer, then decide. Once found, our window is <code>SetParent</code>-ed into it and Explorer’s desktop window stays visible.</p>
+
+    <pre data-file="src/platform/Host.cpp (simplified)">// SHELLDLL_DefView 是子窗口，必须在每个顶层窗口下面找
+HWND dv = FindWindowExW(top, nullptr, L"SHELLDLL_DefView", nullptr);
+if (!dv) continue;
+
+// 情况 A：DefView 直接挂在 Progman 下（Win11 常见）
+if (top == progman) { ctx.worker = progman; return true; }
+
+// 情况 B：DefView 在独立 WorkerW 下 —— 先让 Progman 生出壁纸层
+SendMessageTimeoutW(progman, 0x052C, 0x0D, 0, SMTO_NORMAL, 1000, &amp;r);
+SendMessageTimeoutW(progman, 0x052C, 0x0D, 1, SMTO_NORMAL, 1000, &amp;r);
+ctx.worker = GetParent(dv);</pre>
+
+    <h2 id="grid"><span data-lang="zh">网格与分页：世界坐标是「页宽 × 页号 + 页内格」</span><span data-lang="en">Grid and paging: world X is page index times page width plus cell offset</span></h2>
+    <p data-lang="zh">内容区左右各留 200、上下各留 130（Dock 浮在内容区外，不占格），格子等分。整个桌面被当成一条横条：第 <code>p</code> 页的第 <code>c</code> 格，世界 X 就是 <code>p × 屏宽 + 格内偏移</code>。所以「翻页」只是改一个 <code>offset_</code>，命中测试也只是先减去 <code>offset_</code> 再除格子尺寸——没有两套坐标系统。</p>
+    <p data-lang="en">The content area keeps 200 px on each side and 130 top and bottom (the dock floats outside it), and the grid divides what is left. The whole desktop is one horizontal strip: cell <code>c</code> on page <code>p</code> has world X equal to <code>p × screen width + cell offset</code>. Paging therefore just moves <code>offset_</code>, and hit testing subtracts <code>offset_</code> before dividing by the cell size — there is no second coordinate system.</p>
+
+    <pre data-file="src/desktop/DesktopView.cpp (simplified)">void DesktopView::Layout() {
+    const float edgeX = 200.f * s, edgeTop = 130.f * s, edgeBottom = 130.f * s;
+    dockH_ = 56.f * s;  dockW_ = Clamp(width_ * 0.42f, 380.f * s, 620.f * s);
+    dockY_ = height_ - 18.f * s - dockH_;
+
+    cellW_ = (width_  - edgeX * 2.f) / cols_;
+    cellH_ = (height_ - edgeTop - edgeBottom) / rows_;
+    gridX_ = edgeX;  gridY_ = edgeTop;
+    ClampOffset();  layoutDirty_ = false;
+}
+
+void DesktopView::CellRect(int globalCell, float&amp; x, float&amp; y) const {
+    const int page = globalCell / PerPage(), cell = globalCell % PerPage();
+    int col = 0, row = 0;  CellRowCol(cell, col, row);
+    x = page * width_ + gridX_ + col * cellW_;   // 页号直接乘屏宽
+    y = gridY_ + row * cellH_;
+}
+
+int DesktopView::CellAtPoint(float absX, float absY) const {
+    if (layoutDirty_) const_cast&lt;DesktopView*&gt;(this)-&gt;Layout();  // 任何入口先保证算过
+    if (absY &lt; gridY_ || absY &gt;= gridY_ + rows_ * cellH_) return -1;
+    const int page = (int)(absX / width_);
+    const float lx = absX - page * width_ - gridX_, ly = absY - gridY_;
+    if (lx &lt; 0 || ly &lt; 0) return -1;
+    return page * PerPage() + (int)(ly / cellH_) * cols_ + (int)(lx / cellW_);
+}</pre>
+
+    <div class="note">
+      <p data-lang="zh">那个 <code>layoutDirty_</code> 的兜底不是洁癖：离屏快照第一帧没有收到 <code>WM_SIZE</code>，<code>cellW_</code> 还是 0，会把「按在图标上」误判成空白。所有命中入口都自己保证布局算过一次。</p>
+      <p data-lang="en">That <code>layoutDirty_</code> guard is not fussiness: the first off-screen frame never gets <code>WM_SIZE</code>, so <code>cellW_</code> is still 0 and a press on an icon would read as empty space. Every hit-test entry point makes sure layout has run once.</p>
+    </div>
+
+    <h2 id="spring"><span data-lang="zh">翻页：弹簧 + 松手动量</span><span data-lang="en">Paging: a spring fed by fling velocity</span></h2>
+    <p data-lang="zh">拖动时 <code>offset_</code> 直接跟手，同时用「像素 / 毫秒」算出速度；松手把速度交给 <code>velPx_</code>，之后每帧走同一个弹簧（刚度 650、阻尼 0.9），接近目标且速度够小就落定。手按住时弹簧停摆，避免和指针抢。</p>
+    <p data-lang="en">While dragging, <code>offset_</code> follows the pointer and velocity is measured in pixels per millisecond; on release that velocity feeds <code>velPx_</code>, and every frame runs the same spring (stiffness 650, damping 0.9), settling when it is close to target with little speed left. The spring is suspended while the pointer is down so it never fights the finger.</p>
+
+    <pre data-file="src/desktop/DesktopView.cpp (simplified)">// 拖动中：跟手 + 测速
+offset_ = Clamp(pageDrag_.startOffset - dx, 0.f, MaxOffset());
+const float dt = std::max(1.f, timeMs_ - pageDrag_.lastTime);
+pageDrag_.vel = (x - pageDrag_.lastX) / dt * 1000.f;      // px/s
+
+// 松手：速度交给弹簧
+velPx_ = Clamp(-pageDrag_.vel, -6000.f, 6000.f);
+
+// 每帧
+SpringStep(offset_, velPx_, target_, 650.f, 0.9f, dt);
+if (std::fabs(target_ - offset_) &lt; 0.6f &amp;&amp; std::fabs(velPx_) &lt; 30.f) {
+    offset_ = target_;  velPx_ = 0.f;  animating_ = false;
+}</pre>
+
+    <h2 id="drop"><span data-lang="zh">拖拽落位：先算目标格，再决定谁被顶开</span><span data-lang="en">Dropping: resolve the target cell, then decide who moves</span></h2>
+    <p data-lang="zh">落点用「动画目标页」而不是当前半途的 <code>offset_</code> 来算，否则半路松手会算到两页之间、画面跳一下。目标格空着就直接落位（可以跨页）；被占就把占用者推到 <code>FindNearestEmpty()</code> 找到的最近空格。多选时按格偏移整组搬；拖到文件夹上松手则收进文件夹。</p>
+    <p data-lang="en">The drop point is computed against the animation’s target page, not the half-way <code>offset_</code>; otherwise releasing mid-turn lands between pages and the view jumps. An empty cell is taken directly (cross-page allowed); an occupied one pushes its occupant to the nearest free cell from <code>FindNearestEmpty()</code>. Multi-selection moves as a group by cell offset; dropping onto a folder files the icons into it.</p>
+
+    <pre data-file="src/desktop/DesktopView.cpp (simplified)">// 落点按「翻页动画的目标页」算，避免半路松手算到两页之间
+const float base = animating_ ? target_ : offset_;
+const int g = CellAtPoint(x + base, y);
+if (g &gt;= 0) iconDrag_.targetCell = g;
+
+// 落位：空则直放，占用则顶到最近空位
+if (occupant &lt; 0) {
+    cells_[targetGlobal] = item;
+    cells_[fromGlobal]   = -1;
+} else {
+    const int empty = FindNearestEmpty(targetPage, targetC);
+    cells_[targetGlobal] = item;
+    cells_[empty]        = occupant;
+    cells_[fromGlobal]   = -1;
+}
+NotifyPlacement();          // → 写回 settings.json</pre>
+
+    <h2 id="render"><span data-lang="zh">渲染分层：D3D 画面，D2D 只写字</span><span data-lang="en">Render split: D3D draws surfaces, D2D only writes text</span></h2>
+    <p data-lang="zh"><code>Gfx</code> 用一条固定的顶点/像素着色器覆盖所有图元：<code>DrawWallpaper</code> 铺壁纸、<code>FillRound</code> / <code>StrokeRound</code> 画磁贴与描边、<code>DrawImage</code> / <code>DrawImageRegion</code> 贴图标（带圆角裁剪与透明度）。文字走 <code>Gfx::Text</code>，内部交给 DirectWrite 排版、把字形烘到纹理再回贴——几何走 GPU，字体渲染保留系统质量。</p>
+    <p data-lang="en"><code>Gfx</code> drives every primitive through one fixed vertex/pixel shader: <code>DrawWallpaper</code> for the wallpaper, <code>FillRound</code> / <code>StrokeRound</code> for tiles and outlines, <code>DrawImage</code> / <code>DrawImageRegion</code> for icons with rounded clipping and opacity. Text goes through <code>Gfx::Text</code>, which lays out with DirectWrite and blits rasterised glyphs back — geometry on the GPU, system-quality glyph rendering.</p>
+
+    <h2 id="config"><span data-lang="zh">配置热生效</span><span data-lang="en">Hot-reloading configuration</span></h2>
+    <p data-lang="zh">设置窗口不直接写文件，而是把整份配置通过命名管道交给主进程；主进程落盘后由 <code>xgwatch</code> 监听变化，1 秒内重算布局并重绘。所以手动改 <code>settings.json</code> 与用设置窗口改，走的是同一条路径。</p>
+    <p data-lang="en">The settings window never writes the file itself; it hands the whole config to the main process over a named pipe. The main process persists it and <code>xgwatch</code> notices the change, re-laying out and repainting within a second. Editing <code>settings.json</code> by hand goes down exactly the same path.</p>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

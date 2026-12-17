@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-zh="BitFlow · 说明" data-en="BitFlow · Overview">BitFlow · 说明</title>
-<meta name="description" content="BitFlow 项目说明：WebView2 前端 + C++17 宿主的多引擎下载器。">
+<meta name="description" content="BitFlow 项目说明：Windows ConPTY 终端、WebView2 + xterm.js 前端、技术栈与界面。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../assets/css/site.css">
 </head>
@@ -26,97 +26,84 @@
       <span data-lang="zh">说明</span><span data-lang="en">Overview</span>
     </p>
 
-    <h1><span data-lang="zh">项目说明</span><span data-lang="en">Project Overview</span></h1>
-    <p class="sub" data-lang="zh">BitFlow 是 C++17 + WebView2 的下载器：aria2 与内置 XGDL 双引擎，hash 校验、zip 解压、内置终端都复用 XGStudio-cpp-Core。</p>
-    <p class="sub" data-lang="en">BitFlow is a C++17 + WebView2 downloader with two engines (aria2 and the built-in XGDL); hashing, zip extraction and the built-in terminal all reuse XGStudio-cpp-Core.</p>
-    <div class="doc-meta"><span class="chip">C++17</span><span class="chip">WebView2</span><span class="chip">VanillaJS</span><span class="chip">aria2</span><span class="chip">XGDL</span><span class="chip">GPL-3.0-or-later</span></div>
+    <h1>BitFlow</h1>
+    <p class="sub" data-lang="zh">XG STUDIO 的 Windows 终端：ConPTY 承载真 PTY 会话，WebView2 里跑 xterm.js，core 模块直接变成内置命令。</p>
+    <p class="sub" data-lang="en">XG STUDIO’s Windows terminal: real PTY sessions on ConPTY, xterm.js inside WebView2, and the core modules exposed as built-in commands.</p>
+    <div class="doc-meta"><span class="chip">C++17</span><span class="chip">ConPTY</span><span class="chip">WebView2</span><span class="chip">xterm.js 5.3</span><span class="chip">Fluent 2</span><span class="chip">GPL-3.0</span></div>
 
     <h2 id="what"><span data-lang="zh">这是什么</span><span data-lang="en">What it is</span></h2>
-    <p data-lang="zh">BitFlow 是 XG STUDIO 出品的下载器：前端是 WebView2 承载的原生 VanillaJS 页面，后端是 C++17 宿主进程，下载引擎默认接 aria2（子进程 + JSON-RPC），也能切回内置的 XGDL（libcurl 多路复用 + 分块 Range）。</p>
-    <p data-lang="en">BitFlow is XG STUDIO’s downloader: a VanillaJS page hosted in WebView2 on top of a C++17 host process. The download engine defaults to aria2 (child process plus JSON-RPC) and can switch back to the built-in XGDL (libcurl multiplexing with chunked ranges).</p>
-    <p data-lang="zh">除下载之外，它复用 XGStudio-cpp-Core 的 cfg / crypto / fs / log / net / proc / secure / zip 模块，把校验、解压、日志、测速、文件操作都做进同一个 exe；页面资源以 RCDATA 嵌进可执行文件，没有外部资源目录，也不起本地 HTTP 服务。</p>
-    <p data-lang="en">Beyond downloading it reuses XGStudio-cpp-Core modules — cfg / crypto / fs / log / net / proc / secure / zip — for hashing, extraction, logging, probing and file operations, all inside one exe. Web assets are embedded as RCDATA: no asset folder, no local HTTP server.</p>
-    <h2 id="features"><span data-lang="zh">功能</span><span data-lang="en">Features</span></h2>
-    <ul>
-    <li data-lang="zh">多线程下载、分块 Range 续传、镜像回退、入队摘要预校验。</li>
-        <li data-lang="en">Multi-threaded downloads, chunked range resume, mirror fallback, digest pre-check on enqueue.</li>
-    <li data-lang="zh">完成后自动计算 SHA-256（<code>xgcrypto</code>），行内显示 hash chip，点开即完整值。</li>
-        <li data-lang="en">SHA-256 computed on completion (<code>xgcrypto</code>) with an inline hash chip that expands to the full value.</li>
-    <li data-lang="zh"><code>.zip</code> 完成后可自动解压到同名目录，也可手动触发（<code>xgzip</code>）。</li>
-        <li data-lang="en">.zip files auto-extract to a sibling folder, or on demand (<code>xgzip</code>).</li>
-    <li data-lang="zh">设置写入 <code>settings.json</code>（<code>xgcfg</code> 点路径 + 原子写）。</li>
-        <li data-lang="en">Settings persist to <code>settings.json</code> via <code>xgcfg</code> dot paths and atomic writes.</li>
-    <li data-lang="zh">内置终端：一个真能跑命令的输入行，直接调 core 模块。</li>
-        <li data-lang="en">A built-in terminal whose input line really executes commands against the core modules.</li>
-    <li data-lang="zh">网络测速（<code>xgnet</code>）：状态码、耗时、吞吐，超时按已收字节估算。</li>
-        <li data-lang="en">Network probe (<code>xgnet</code>): status, latency, throughput, with a partial estimate on timeout.</li>
-    <li data-lang="zh">打开文件夹、定位文件走 <code>xgproc</code>，目录创建走 <code>xgfs</code>，安装 ID 由 <code>xgsecure</code> 生成。</li>
-        <li data-lang="en">Reveal and locate use <code>xgproc</code>, directory creation <code>xgfs</code>, and the install id comes from <code>xgsecure</code>.</li>
-    </ul>
-    <h2 id="stack"><span data-lang="zh">技术栈</span><span data-lang="en">Technology stack</span></h2>
+    <p data-lang="zh">BitFlow 是一个 Windows 桌面终端。后端是 C++17 宿主进程，会话由 <strong>Windows ConPTY</strong>（<code>CreatePseudoConsole</code>）承载——是真的伪控制台，不是把子进程输出拼成字符串。所以 vim、ssh、交互式 REPL、作业控制、窗口尺寸变化全部按系统原样工作。前端是 WebView2 里的原生 VanillaJS + xterm.js 5.3，没有打包链、没有框架。</p>
+    <p data-lang="en">BitFlow is a Windows desktop terminal. The back end is a C++17 host process and sessions run on <strong>Windows ConPTY</strong> (<code>CreatePseudoConsole</code>) — a real pseudo console, not a string simulation of a child process. As a result vim, ssh, interactive REPLs, job control and window resizing all behave exactly as the OS defines them. The front end is plain VanillaJS plus xterm.js 5.3 inside WebView2, with no bundler and no framework.</p>
+    <p data-lang="zh">2026 年 12 月 BitFlow 完成了一次彻底转型：原先的下载器定位整体撤掉，所有下载模块与 aria2 集成全部删除，下载能力归 IntensityDownloader；这个仓库现在只做终端。<code>xgnet</code> 仅保留给测速与一次性取件。</p>
+    <p data-lang="en">In December 2026 BitFlow changed direction completely: the former downloader positioning was dropped, every download module and the aria2 integration were deleted, and downloading now belongs to IntensityDownloader. This repository is a terminal only; <code>xgnet</code> survives solely for speed tests and one-shot fetches.</p>
+
+    <h2 id="sessions"><span data-lang="zh">多会话</span><span data-lang="en">Multiple sessions</span></h2>
+    <p data-lang="zh">左侧是会话 rail，<code>新建会话</code> 可选 PowerShell 7 / Windows PowerShell / 命令提示符 / WSL。每个会话是独立进程、独立 ConPTY、独立尺寸与回滚缓冲，切换会话只是换 xterm 实例，输出不会丢。默认 shell 用 <code>SearchPathW</code> 按 <code>pwsh → powershell → cmd</code> 探测，也可以在设置里写死可执行文件。</p>
+    <p data-lang="en">A session rail on the left offers PowerShell 7, Windows PowerShell, Command Prompt and WSL when creating a session. Each session has its own process, ConPTY, size and scrollback; switching only swaps the xterm instance, so output is never lost. The default shell is probed with <code>SearchPathW</code> in <code>pwsh → powershell → cmd</code> order, and an explicit executable can be pinned in settings.</p>
+
+    <figure class="shot">
+      <img src="../../assets/img/bitflow-sessions.png" alt="BitFlow sessions" loading="lazy">
+      <figcaption><span data-lang="zh">两个会话：PowerShell 7 与命令提示符，各自独立进程</span><span data-lang="en">Two sessions — PowerShell 7 and Command Prompt, each its own process</span></figcaption>
+    </figure>
+
+    <h2 id="builtin"><span data-lang="zh">内置命令</span><span data-lang="en">Built-in commands</span></h2>
+    <p data-lang="zh">在终端里敲 <code>bitflow &lt;命令&gt;</code>（裸 <code>help</code> 也行），直接调用 XGStudio-cpp-Core 的模块：文件系统、摘要、二进制补丁、目录监视、HTTP、进程、配置、加密、日志。<code>cfg dump</code> 读的就是终端自己的 <code>settings.json</code>，所以内置命令和设置页永远看到同一份数据。</p>
+    <p data-lang="en">Typing <code>bitflow &lt;command&gt;</code> in the terminal (or bare <code>help</code>) calls XGStudio-cpp-Core modules directly: filesystem, digests, binary patches, directory watching, HTTP, processes, configuration, crypto and logging. <code>cfg dump</code> reads the terminal’s own <code>settings.json</code>, so built-in commands and the settings page always see the same data.</p>
+
     <div class="table-wrap">
     <table>
-    <thead><tr>
-    <th><span data-lang="zh">方面</span><span data-lang="en">Aspect</span></th>
-    <th><span data-lang="zh">选型</span><span data-lang="en">Choice</span></th>
-    <th><span data-lang="zh">说明</span><span data-lang="en">Notes</span></th>
-    </tr></thead>
+    <thead><tr><th><span data-lang="zh">命令</span><span data-lang="en">Command</span></th><th><span data-lang="zh">走哪个模块</span><span data-lang="en">Module</span></th></tr></thead>
     <tbody>
-    <tr><td><span data-lang="zh">后端</span><span data-lang="en">Back end</span></td><td>C++17 宿主</td><td><span data-lang="zh">Win32 窗口 + WebView2 宿主 + 资源服务</span><span data-lang="en">Win32 window, WebView2 host, resource serving</span></td></tr>
-    <tr><td><span data-lang="zh">前端</span><span data-lang="en">Front end</span></td><td>VanillaJS</td><td><span data-lang="zh">无构建链，Fluent 2 令牌</span><span data-lang="en">No build step, Fluent 2 tokens</span></td></tr>
-    <tr><td><span data-lang="zh">渲染</span><span data-lang="en">Rendering</span></td><td>WebView2</td><td><span data-lang="zh">WebView2LoaderStatic，无额外 DLL</span><span data-lang="en">WebView2LoaderStatic, no extra DLL</span></td></tr>
-    <tr><td><span data-lang="zh">引擎</span><span data-lang="en">Engine</span></td><td>aria2（默认）/ XGDL</td><td><span data-lang="zh">aria2c 子进程 + JSON-RPC；XGDL 为内置回退</span><span data-lang="en">aria2c child process with JSON-RPC; XGDL as built-in fallback</span></td></tr>
-    <tr><td><span data-lang="zh">公共库</span><span data-lang="en">Shared libs</span></td><td>XGStudio-cpp-Core 子集</td><td>cfg crypto fs log net proc secure zip</td></tr>
-    <tr><td><span data-lang="zh">构建</span><span data-lang="en">Build</span></td><td>CMake ≥ 3.20 + VS 2022</td><td></td></tr>
-    <tr><td><span data-lang="zh">许可</span><span data-lang="en">License</span></td><td>GPL-3.0-or-later</td><td><span data-lang="zh">vendored 库各自保留原许可</span><span data-lang="en">Vendored libraries keep their own licences</span></td></tr>
+    <tr><td><code>ls</code> / <code>stat</code> / <code>df</code> / <code>mkdir</code> / <code>rm</code> / <code>cp</code> / <code>mv</code></td><td><code>xgfs</code></td></tr>
+    <tr><td><code>hash md5|sha1|sha256|sha384|sha512 &lt;path&gt;</code></td><td><code>xgcrypto</code></td></tr>
+    <tr><td><code>patch inspect|make|apply</code></td><td><code>xgpatch</code></td></tr>
+    <tr><td><code>watch &lt;dir&gt; [秒] [过滤]</code></td><td><code>xgwatch</code></td></tr>
+    <tr><td><code>open &lt;path|url&gt;</code></td><td><code>xgshell</code></td></tr>
+    <tr><td><code>net probe</code> / <code>net get</code></td><td><code>xgnet</code></td></tr>
+    <tr><td><code>run &lt;command line&gt;</code></td><td><code>xgproc</code></td></tr>
+    <tr><td><code>cfg dump|get|set</code></td><td><code>xgcfg</code></td></tr>
+    <tr><td><code>secure rand</code> / <code>hmac</code> / <code>b64</code> / <code>b64d</code></td><td><code>xgsecure</code></td></tr>
+    <tr><td><code>log level</code> / <code>log dir</code></td><td><code>xglog</code></td></tr>
     </tbody></table></div>
+
+    <figure class="shot">
+      <img src="../../assets/img/bitflow-help.png" alt="BitFlow built-in help" loading="lazy">
+      <figcaption><span data-lang="zh"><code>help</code> 的输出：命令按模块分组，直接回写到当前终端</span><span data-lang="en"><code>help</code> output: commands grouped by module, written back into the current terminal</span></figcaption>
+    </figure>
+
     <h2 id="interface"><span data-lang="zh">界面</span><span data-lang="en">Interface</span></h2>
-    <p data-lang="zh">左侧固定导航：全部任务、下载中、已完成、失败 / 取消、运行日志、设置；右下角是常驻的引擎状态灯与版本号，左下角显示当前引擎（<code>aria2</code> / <code>XGDL</code>）。任务行里同时给出文件名、来源、hash、目标路径、速度、进度条与状态标签。</p>
-    <p data-lang="en">A fixed left rail: all tasks, downloading, completed, failed/cancelled, run log, settings. The bottom right carries the engine indicator and version, the bottom left the active engine (<code>aria2</code> or <code>XGDL</code>). Each row shows name, source, hash, target path, speed, progress bar and state chip.</p>
-    <div class="shots">
-      <figure>
-        <a href="../../assets/img/bitflow-tasks.png" target="_blank" rel="noopener"><img src="../../assets/img/bitflow-tasks.png" alt="BitFlow task list" loading="lazy"></a>
-        <figcaption><span data-lang="zh">任务页：hash chip、进度条、状态与行内操作</span><span data-lang="en">Task list: hash chip, progress, state and inline actions</span></figcaption>
-      </figure>
-      <figure>
-        <a href="../../assets/img/bitflow-term.png" target="_blank" rel="noopener"><img src="../../assets/img/bitflow-term.png" alt="BitFlow terminal" loading="lazy"></a>
-        <figcaption><span data-lang="zh">内置终端：命令输出与日志流在同一视图</span><span data-lang="en">Built-in terminal: command output and log stream in one view</span></figcaption>
-      </figure>
-    </div>
-    <div class="shots">
-      <figure>
-        <a href="../../assets/img/bitflow-settings.png" target="_blank" rel="noopener"><img src="../../assets/img/bitflow-settings.png" alt="BitFlow settings" loading="lazy"></a>
-        <figcaption><span data-lang="zh">设置页：目录、引擎、线程 / 连接数、限速、日志级别、自动解压、测速地址</span><span data-lang="en">Settings: directory, engine, threads/connections, rate limit, log level, auto-extract, probe URL</span></figcaption>
-      </figure>
-    </div>
-    <p data-lang="zh">深浅色跟随系统：宿主监听 <code>WM_SETTINGCHANGE</code> 的 <code>ImmersiveColorSet</code>，重设 DWM 属性后再把 <code>{type:"theme"}</code> 推给页面，避免加载瞬间闪白。</p>
-    <p data-lang="en">Light/dark follows the system: the host listens for <code>WM_SETTINGCHANGE</code> with <code>ImmersiveColorSet</code>, resets the DWM attributes, then pushes <code>{type:"theme"}</code> to the page so there is no white flash on load.</p>
-    <h2 id="engines"><span data-lang="zh">两个引擎</span><span data-lang="en">Two engines</span></h2>
-    <p data-lang="zh">默认走 aria2：宿主在后台拉起 <code>aria2c --enable-rpc</code>，只监听 <code>127.0.0.1:16800</code>，用 <code>CREATE_NO_WINDOW</code> 隐藏窗口，通过 JSON-RPC 下发任务、轮询 <code>tellStatus</code> 回填进度。aria2 自己负责多连接分块、断点续传与 <code>.aria2</code> 控制文件；完成后仍由 XGDL 做大小 / 摘要校验、<code>.part</code> 改名与时间戳。</p>
-    <p data-lang="en">aria2 is the default: the host spawns <code>aria2c --enable-rpc</code> bound to <code>127.0.0.1:16800</code> with <code>CREATE_NO_WINDOW</code>, submits tasks over JSON-RPC and polls <code>tellStatus</code> for progress. aria2 owns multi-connection splitting, resume and the <code>.aria2</code> control file; XGDL still performs the size and digest check, the <code>.part</code> rename and the timestamp afterwards.</p>
-    <p data-lang="zh">找不到 aria2c 或 RPC 起不来时自动回落内置 XGDL，<code>app.info.engine</code> 如实返回 <code>"aria2"</code> 或 <code>"xgdl"</code>，日志打印 <code>transport engine: …</code>。设置页可显式选择，切换需重启。</p>
-    <p data-lang="en">If aria2c is missing or the RPC server fails, it falls back to the built-in XGDL; <code>app.info.engine</code> reports <code>"aria2"</code> or <code>"xgdl"</code> honestly and the log prints <code>transport engine: …</code>. The setting page can pin either engine; switching requires a restart.</p>
-    <h2 id="limits"><span data-lang="zh">已知边界</span><span data-lang="en">Known limits</span></h2>
+    <p data-lang="zh">布局是 Fluent 2 语义令牌搭出来的：左侧会话 rail、中间终端、设置与命令用 dialog。深浅色跟随系统（<code>ImmersiveColorSet</code>），窗口背景与页面底色同色，避免 WebView 加载时闪白。xterm 的配色同样从 CSS 令牌取值，切主题时终端颜色同步变。</p>
+    <p data-lang="en">The layout is built from Fluent 2 semantic tokens: a session rail on the left, the terminal in the middle, settings and commands in dialogs. Light and dark follow the system (<code>ImmersiveColorSet</code>), and the window background matches the page surface so the WebView never flashes white while loading. xterm’s palette also reads the CSS tokens, so terminal colours change with the theme.</p>
+
+    <figure class="shot">
+      <img src="../../assets/img/bitflow-settings.png" alt="BitFlow settings dialog" loading="lazy">
+      <figcaption><span data-lang="zh">设置页：Shell、起始目录、字体字号、光标、回滚行数、日志级别、测速地址</span><span data-lang="en">Settings: shell, start directory, font family and size, cursor, scrollback, log level, probe URL</span></figcaption>
+    </figure>
+
+    <h2 id="stack"><span data-lang="zh">技术栈</span><span data-lang="en">Stack</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th><span data-lang="zh">层</span><span data-lang="en">Layer</span></th><th><span data-lang="zh">选型</span><span data-lang="en">Choice</span></th><th><span data-lang="zh">说明</span><span data-lang="en">Notes</span></th></tr></thead>
+    <tbody>
+    <tr><td><span data-lang="zh">后端</span><span data-lang="en">Back end</span></td><td>C++17 + Win32</td><td><span data-lang="zh">单 exe，MSVC x64，Windows 10 SDK ≥ 19041</span><span data-lang="en">Single exe, MSVC x64, Windows 10 SDK ≥ 19041</span></td></tr>
+    <tr><td><span data-lang="zh">终端</span><span data-lang="en">Terminal</span></td><td>ConPTY</td><td><span data-lang="zh">真 PTY，尺寸变更走 <code>ResizePseudoConsole</code></span><span data-lang="en">Real PTY; resizing uses <code>ResizePseudoConsole</code></span></td></tr>
+    <tr><td><span data-lang="zh">外壳</span><span data-lang="en">Shell</span></td><td>WebView2</td><td><span data-lang="zh">静态 loader，页面从 RCDATA 资源出，无本地 HTTP 服务</span><span data-lang="en">Static loader; pages come from RCDATA resources, with no local HTTP server</span></td></tr>
+    <tr><td><span data-lang="zh">前端</span><span data-lang="en">Front end</span></td><td>VanillaJS + xterm.js 5.3</td><td><span data-lang="zh">无构建链，fit addon 自适应尺寸</span><span data-lang="en">No build chain; the fit addon keeps sizes correct</span></td></tr>
+    <tr><td><span data-lang="zh">设计</span><span data-lang="en">Design</span></td><td>Fluent 2</td><td><span data-lang="zh">语义令牌，深浅跟随系统</span><span data-lang="en">Semantic tokens, light and dark following the system</span></td></tr>
+    <tr><td><span data-lang="zh">内建</span><span data-lang="en">Core</span></td><td>XGStudio-cpp-Core</td><td><span data-lang="zh">13 个模块静态编入</span><span data-lang="en">13 modules linked statically</span></td></tr>
+    <tr><td><span data-lang="zh">许可</span><span data-lang="en">License</span></td><td>GPL-3.0-or-later</td><td><span data-lang="zh">core 为 Apache-2.0，xterm 与 WebView2 为 MIT</span><span data-lang="en">Core is Apache-2.0; xterm and WebView2 are MIT</span></td></tr>
+    </tbody></table></div>
+
+    <h2 id="limits"><span data-lang="zh">边界</span><span data-lang="en">Limits</span></h2>
     <ul>
-    <li data-lang="zh">分块是固定粒度：512 KB / 块，并发默认 16、上限 32，XGDL 没有「最小块大小 / 块数量」配置项。</li>
-        <li data-lang="en">Chunks are a fixed 512 KB, concurrency defaults to 16 with a ceiling of 32; XGDL has no minimum-chunk or chunk-count setting.</li>
-    <li data-lang="zh">单任务暂停没有实现：XGDL 只有全局 <code>Pause()</code>，单任务只能取消。</li>
-        <li data-lang="en">Per-task pause is missing: XGDL only has a global <code>Pause()</code>, so a single task can only be cancelled.</li>
-    <li data-lang="zh">任务列表只在内存里，退出即清空；持久化清单与续传恢复尚未接入。</li>
-        <li data-lang="en">The task list is in memory only and clears on exit; persistence and resume-on-start are not wired.</li>
-    <li data-lang="zh">引擎参数（线程 / 连接数 / 限速）改完需要重启进程才生效。</li>
-        <li data-lang="en">Engine parameters (threads, connections, rate limit) need a process restart.</li>
-    <li data-lang="zh">启动需要 WebView2 Runtime；缺失时弹提示，不自动安装。</li>
-        <li data-lang="en">WebView2 Runtime is required at startup; a prompt is shown rather than an automatic install.</li>
-    </ul>
-    <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
-    <ul>
-    <li data-lang="zh"><a href="reference.html">参考：桥协议、200 ms 轮询与终端</a></li>
-        <li data-lang="en"><a href="reference.html">Reference: bridge protocol, the 200 ms tick and the terminal</a></li>
-    <li data-lang="zh"><a href="development.html">开发：目录、构建、RCDATA 资源与应用数据</a></li>
-        <li data-lang="en"><a href="development.html">Development: layout, build, RCDATA assets and app data</a></li>
-    <li data-lang="zh"><a href="../xgstudio-cpp-core/index.html">依赖：XGStudio-cpp-Core</a></li>
-        <li data-lang="en"><a href="../xgstudio-cpp-core/index.html">Dependency: XGStudio-cpp-Core</a></li>
+      <li data-lang="zh">只支持 Windows 10 1903+（ConPTY 引入）；更老的系统会在 <code>term.start</code> 返回 <code>CreatePseudoConsole failed 0x…</code>。</li>
+      <li data-lang="en">Windows 10 1903+ only (when ConPTY arrived); older systems fail <code>term.start</code> with <code>CreatePseudoConsole failed 0x…</code>.</li>
+      <li data-lang="zh">会话只在内存里，退出即清空，不恢复；回滚缓冲由前端 xterm 持有。</li>
+      <li data-lang="en">Sessions live in memory only and are gone on exit; scrollback is held by xterm on the front end.</li>
+      <li data-lang="zh">内置命令同步执行，不能中途取消；大文件 <code>hash</code> 期间其它交互正常，但该条命令要等完。</li>
+      <li data-lang="en">Built-in commands run synchronously and cannot be cancelled; other interaction stays responsive during a large <code>hash</code>, but that command must finish.</li>
+      <li data-lang="zh">需要 WebView2 Runtime；缺失时弹提示，不自动安装。</li>
+      <li data-lang="en">The WebView2 Runtime is required; a missing runtime prompts instead of auto-installing.</li>
     </ul>
 
     <nav id="pager" class="pager" aria-label="Page navigation"></nav>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-zh="XGStudio-cpp-UI-Pro · 说明" data-en="XGStudio-cpp-UI-Pro · Overview">XGStudio-cpp-UI-Pro · 说明</title>
-<meta name="description" content="XGStudio-cpp-UI-Pro 项目说明：定位、双设计语言、技术栈与界面。">
+<meta name="description" content="XGStudio-cpp-UI-Pro 项目说明：定位、Direct3D 11 实例化后端、技术栈与界面。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../assets/css/site.css">
 </head>
@@ -27,15 +27,15 @@
     </p>
 
     <h1><span data-lang="zh">项目说明</span><span data-lang="en">Project Overview</span></h1>
-    <p class="sub" data-lang="zh">XGStudio-cpp-UI-Pro 是 C++17 + Direct2D 1.1 的全自绘控件库，核心不含设计值，Fluent 2 与 MD3 是两份可插拔预设包，带 Mica / Acrylic 材质与虚拟化容器。</p>
-    <p class="sub" data-lang="en">XGStudio-cpp-UI-Pro is a fully self-drawn C++17 / Direct2D 1.1 control library whose core holds no design values; Fluent 2 and MD3 ship as pluggable preset packs, with Mica / Acrylic materials and virtualised containers.</p>
-    <div class="doc-meta"><span class="chip">C++17</span><span class="chip">Direct2D 1.1</span><span class="chip">D3D11</span><span class="chip">DirectComposition</span><span class="chip">Fluent 2 + MD3</span><span class="chip">Apache-2.0</span></div>
+    <p class="sub" data-lang="zh">XGStudio-cpp-UI-Pro 是 C++17 + Direct3D 11 的全自绘控件库：实例批渲染、核心不含设计值，Fluent 2 是当前落地的预设包（MD3 仍只是规划），带 Mica / Acrylic 材质与虚拟化容器。</p>
+    <p class="sub" data-lang="en">XGStudio-cpp-UI-Pro is a fully self-drawn C++17 / Direct3D 11 control library: instanced batch rendering, a design-value-free core and Fluent 2 as the shipped preset pack (MD3 is still only planned), with Mica / Acrylic materials and virtualised containers.</p>
+    <div class="doc-meta"><span class="chip">C++17</span><span class="chip">Direct3D 11</span><span class="chip">HLSL</span><span class="chip">DirectComposition</span><span class="chip">Fluent 2</span><span class="chip">Apache-2.0</span></div>
 
     <h2 id="what"><span data-lang="zh">这是什么</span><span data-lang="en">What it is</span></h2>
-    <p data-lang="zh">XGStudio-cpp-UI-Pro 是 XG STUDIO 的第二代 Windows 桌面控件库，C++17 编写，图形后端是 Direct2D 1.1（<code>ID2D1DeviceContext</code> + D3D11 + DXGI + DirectComposition），像素全部自绘，不依赖 WinUI、XAML 或任何系统控件。</p>
-    <p data-lang="en">XGStudio-cpp-UI-Pro is XG STUDIO’s second-generation Windows control library, written in C++17 on Direct2D 1.1 (<code>ID2D1DeviceContext</code> + D3D11 + DXGI + DirectComposition). Every pixel is drawn by the library; there is no WinUI, XAML or system control involved.</p>
-    <p data-lang="zh">和上一代 XGStudio-cpp-UI 最根本的区别在<strong>设计语言的位置</strong>：Pro 把设计值从核心里彻底抽走，核心只提供机制，Microsoft Fluent 2 与 Google MD3 是两份平级的可选预设包（<code>packs/</code>），可以整包不链接——删掉预设，库照样能编译、能跑，只是没有任何默认外观。</p>
-    <p data-lang="en">The fundamental difference from the previous XGStudio-cpp-UI is <strong>where the design language lives</strong>: Pro removes every design value from the core, which only provides mechanisms. Microsoft Fluent 2 and Google MD3 are two equal, optional preset packs under <code>packs/</code> that can be dropped entirely — remove them and the library still builds and runs, just with no default look at all.</p>
+    <p data-lang="zh">XGStudio-cpp-UI-Pro 是 XG STUDIO 的第二代 Windows 桌面控件库，C++17 编写。图形后端在 2026 年 12 月整体换成了 <strong>Direct3D 11 + HLSL</strong>（DXGI 合成交换链 + DirectComposition，文字仍由 DirectWrite 排版后烘进字形图集），Direct2D 已从渲染路径中完全移除。像素全部自绘，不依赖 WinUI、XAML 或任何系统控件。</p>
+    <p data-lang="en">XGStudio-cpp-UI-Pro is XG STUDIO’s second-generation Windows control library, written in C++17. In December 2026 the rendering backend moved wholesale to <strong>Direct3D 11 + HLSL</strong> (DXGI composition swap chain + DirectComposition, with DirectWrite still laying out text into a glyph atlas); Direct2D is gone from the render path. Every pixel is drawn by the library; there is no WinUI, XAML or system control involved.</p>
+    <p data-lang="zh">和上一代 XGStudio-cpp-UI 最根本的区别在<strong>设计语言的位置</strong>：Pro 把设计值从核心里彻底抽走，核心只提供机制，Fluent 2 是当前唯一的可选预设包（<code>packs/fluent2</code>），可以整包不链接——删掉预设，库照样能编译、能跑，只是没有任何默认外观。MD3 在最初的计划里与 Fluent 2 平级，但至今没有落地成包，文档不再把它算作已交付内容。</p>
+    <p data-lang="en">The fundamental difference from the previous XGStudio-cpp-UI is <strong>where the design language lives</strong>: Pro removes every design value from the core, which only provides mechanisms. Fluent 2 is the only preset pack that exists today (<code>packs/fluent2</code>) and can be dropped entirely — remove it and the library still builds and runs, just with no default look at all. MD3 was planned as a peer of Fluent 2, but has never become a pack, so it is no longer documented as delivered.</p>
     <p data-lang="zh">Fluent 2 这一侧是像素级对齐的：1px 描边吸设备像素中心、完整 16 档 Type Ramp、Elevation 的 key + ambient 双层阴影、cubic-bezier 真解曲线（不是 CSS 近似的分段线性），以及 Mica / MicaAlt / Acrylic 三种材质。</p>
     <p data-lang="en">The Fluent 2 side is aligned pixel by pixel: 1 px strokes snapped to device-pixel centres, the full 16-step type ramp, key + ambient elevation shadows, genuinely solved cubic-bezier curves (not a piecewise approximation), and Mica / MicaAlt / Acrylic materials.</p>
     <h2 id="rules"><span data-lang="zh">三条底线</span><span data-lang="en">Three ground rules</span></h2>
@@ -44,8 +44,8 @@
     <div class="cell"><b>tokens</b><span><span data-lang="zh">全部可调</span><span data-lang="en">Everything is a token</span></span></div>
     <div class="cell"><b>frame</b><span><span data-lang="zh">性能是硬指标</span><span data-lang="en">Performance is a hard requirement</span></span></div>
     </div>
-    <p data-lang="zh"><strong>核心零默认</strong>：库本体不内置任何设计值，缺值时由调用点给出自己的兜底。<strong>全部可调</strong>：颜色、圆角、高度、阴影、动效、字体都能改，而且能在运行时改（含 xml 热重载）。<strong>性能是硬指标</strong>：脏区重绘 + 跨帧保留的场景位图 + 阴影预烘 + 命令层，不允许为了省事退化成全量重绘。</p>
-    <p data-lang="en"><strong>Core ships no defaults</strong>: the library itself contains no design values; missing tokens fall back at the call site. <strong>Everything is a token</strong>: colours, radii, heights, shadows, motion and fonts are all editable — at runtime, including xml hot reload. <strong>Performance is a hard requirement</strong>: dirty-region repaint, a scene bitmap kept across frames, pre-baked shadows and a command layer; degrading to full repaints to save effort is not allowed.</p>
+    <p data-lang="zh"><strong>核心零默认</strong>：库本体不内置任何设计值，缺值时由调用点给出自己的兜底。<strong>全部可调</strong>：颜色、圆角、高度、阴影、动效、字体都能改，而且能在运行时改（含 xml 热重载）。<strong>性能是硬指标</strong>：脏区重绘 + 跨帧保留的场景纹理 + 单次实例化提交 + 命令层，不允许为了省事退化成全量重绘。</p>
+    <p data-lang="en"><strong>Core ships no defaults</strong>: the library itself contains no design values; missing tokens fall back at the call site. <strong>Everything is a token</strong>: colours, radii, heights, shadows, motion and fonts are all editable — at runtime, including xml hot reload. <strong>Performance is a hard requirement</strong>: dirty-region repaint, a scene texture kept across frames, a single instanced submit and a command layer; degrading to full repaints to save effort is not allowed.</p>
     <h2 id="stack"><span data-lang="zh">技术栈</span><span data-lang="en">Technology stack</span></h2>
     <div class="table-wrap">
     <table>
@@ -56,16 +56,17 @@
     </tr></thead>
     <tbody>
     <tr><td><span data-lang="zh">语言</span><span data-lang="en">Language</span></td><td>C++17</td><td><span data-lang="zh">MSVC 19.4x</span><span data-lang="en">MSVC 19.4x</span></td></tr>
-    <tr><td><span data-lang="zh">窗口</span><span data-lang="en">Window</span></td><td>Win32 + DirectComposition</td><td><span data-lang="zh">per-pixel alpha 合成，客户区吃掉整个窗口</span><span data-lang="en">Per-pixel alpha composition, client area covers the whole window</span></td></tr>
-    <tr><td><span data-lang="zh">图形</span><span data-lang="en">Graphics</span></td><td>Direct2D 1.1 + D3D11</td><td><span data-lang="zh">设备上下文 + 跨帧离屏位图 + flip 交换链</span><span data-lang="en">Device context + cross-frame off-screen bitmap + flip swap chain</span></td></tr>
-    <tr><td><span data-lang="zh">文字</span><span data-lang="en">Text</span></td><td>DirectWrite</td><td><span data-lang="zh">16 档 type ramp，文本布局按句柄缓存</span><span data-lang="en">16-step type ramp, text layouts cached by handle</span></td></tr>
+    <tr><td><span data-lang="zh">窗口</span><span data-lang="en">Window</span></td><td>Win32 + DWM</td><td><span data-lang="zh">自绘标题栏与圆角，DWM 负责阴影与非客户区命中测试</span><span data-lang="en">Self-drawn title bar and corners; DWM handles shadow and non-client hit testing</span></td></tr>
+    <tr><td><span data-lang="zh">图形</span><span data-lang="en">Graphics</span></td><td>Direct3D 11 + HLSL</td><td><span data-lang="zh">160 字节实例 + 单次 <code>DrawInstanced(4, N)</code>；圆角、描边、圆弧、软阴影都在像素着色器里解距离场</span><span data-lang="en">160-byte instances, one <code>DrawInstanced(4, N)</code> submit; radii, strokes, arcs and soft shadows are distance fields solved in the pixel shader</span></td></tr>
+    <tr><td><span data-lang="zh">文字</span><span data-lang="en">Text</span></td><td>DirectWrite + R8 字形图集</td><td><span data-lang="zh">16 档 type ramp，布局按句柄缓存，字形由 CPU 烘进图集</span><span data-lang="en">16-step type ramp, layouts cached by handle, glyphs baked into an atlas on the CPU</span></td></tr>
+    <tr><td><span data-lang="zh">合成</span><span data-lang="en">Composition</span></td><td>DXGI flip + DirectComposition</td><td><span data-lang="zh">per-pixel alpha，客户区吃掉整个窗口</span><span data-lang="en">Per-pixel alpha; the client area covers the whole window</span></td></tr>
     <tr><td><span data-lang="zh">图像</span><span data-lang="en">Imaging</span></td><td>WIC</td><td><span data-lang="zh">位图解码，经 <code>AddImageFile</code> 进句柄表</span><span data-lang="en">Bitmap decode through <code>AddImageFile</code></span></td></tr>
     <tr><td><span data-lang="zh">构建</span><span data-lang="en">Build</span></td><td>CMake 3.20+ / Ninja</td><td><span data-lang="zh">静态库 <code>xgui</code>，可选 DLL</span><span data-lang="en">Static library <code>xgui</code>, optional DLL</span></td></tr>
     <tr><td><span data-lang="zh">许可</span><span data-lang="en">License</span></td><td>Apache-2.0</td><td><span data-lang="zh">预设包同许可</span><span data-lang="en">Same licence for the packs</span></td></tr>
     </tbody></table></div>
     <h2 id="interface"><span data-lang="zh">界面</span><span data-lang="en">Interface</span></h2>
-    <p data-lang="zh">控件状态跟着 WinUI Gallery 的组织方式走：左侧是分组的导航（基础组件、输入、按钮家族、字段家族、选择与浮层、结构与导航、列表与滚动），右侧是当前分组的一整页控件陈列。展示程序十页，F1–F10 直接切页。</p>
-    <p data-lang="en">The gallery follows the WinUI Gallery structure: a grouped navigation rail on the left (foundation, inputs, buttons, fields, selection and overlays, structure and navigation, lists and scrolling) and a full page of controls for the current group on the right. The demo has ten pages, switched with F1–F10.</p>
+    <p data-lang="zh">控件状态跟着 WinUI Gallery 的组织方式走：左侧是分组的导航（基础组件、输入、按钮家族、字段家族、选择与浮层、布局面板、列表、图标、虚拟化、设置、结构与路径、窗口壳），右侧是当前分组的一整页控件陈列。展示程序共十二页，F1–F10 直接切页，第 11、12 页走 F11 与侧栏。</p>
+    <p data-lang="en">The gallery follows the WinUI Gallery structure: a grouped navigation rail on the left (foundation, inputs, button family, field family, selection and overlays, layout panels, lists, icons, virtualisation, settings, structure, window chrome) and a full page of controls for the current group on the right. The demo has twelve pages; F1–F10 jump straight there, with pages 11 and 12 on F11 and the rail.</p>
     <div class="shots">
       <figure>
         <a href="../../assets/img/pro-nav.png" target="_blank" rel="noopener"><img src="../../assets/img/pro-nav.png" alt="UI Pro foundation page" loading="lazy"></a>
@@ -98,12 +99,13 @@
     <tr><td><span data-lang="zh">按钮与输入</span><span data-lang="en">Buttons and input</span></td><td>Button 四变体 / ToggleButton / RepeatButton / DropDownButton / SplitButton / ToggleSplitButton / AppBar / Checkbox / Radio / Switch / Slider / Link / Input / PasswordBox / NumberBox / AutoSuggestBox</td></tr>
     <tr><td><span data-lang="zh">选择与浮层</span><span data-lang="en">Selection and overlays</span></td><td>ComboBox / Menu / Popover / Dialog / ToolTip / MessageBar / ColorPicker / DatePicker / TimePicker / CalendarFlyout</td></tr>
     <tr><td><span data-lang="zh">容器</span><span data-lang="en">Containers</span></td><td>ScrollView / VirtualList / VirtualStack / SectionPage</td></tr>
-    <tr><td><span data-lang="zh">布局</span><span data-lang="en">Layout</span></td><td>Panel + StackPanel / Grid（Pixel/Auto/Star + 跨行跨列）/ WrapPanel / Canvas</td></tr>
+    <tr><td><span data-lang="zh">布局</span><span data-lang="en">Layout</span></td><td>Panel + StackPanel / Grid（Pixel/Auto/Star + 跨行跨列）/ WrapPanel / Canvas / MasonryPanel / FlexPanel</td></tr>
+    <tr><td><span data-lang="zh">窗口壳</span><span data-lang="en">Window chrome</span></td><td>TitleBar / AppWindowTitleBar / TabView / MenuBar / CommandBarFlyout / PagerControl / PipsPager / SelectorBar / BreadcrumbBar / Expander</td></tr>
     <tr><td><span data-lang="zh">材质</span><span data-lang="en">Materials</span></td><td>Mica / MicaAlt 烘焙 + Acrylic 实时快照，深浅两套</td></tr>
     </tbody></table></div>
     <div class="note">
-      <p data-lang="zh">进度按 WinUI Gallery 的 86 项清单统计：完成 27、部分 11、待做 48。清单里标「待做」的就是真的还没有，不是「能用但没写完文档」。</p>
-      <p data-lang="en">Progress is tracked against the 86-item WinUI Gallery list: 27 done, 11 partial, 48 to do. Anything marked “to do” genuinely does not exist yet — it is not a documentation gap.</p>
+      <p data-lang="zh">进度按 WinUI Gallery 的 86 项清单统计：完成 43、部分 13、待做 29、已移除 1。清单里标「待做」的就是真的还没有，不是「能用但没写完文档」。</p>
+      <p data-lang="en">Progress is tracked against the 86-item WinUI Gallery list: 43 done, 13 partial, 29 to do, 1 removed. Anything marked “to do” genuinely does not exist yet — it is not a documentation gap.</p>
     </div>
     <h2 id="compare"><span data-lang="zh">与 XGStudio-cpp-UI 的关系</span><span data-lang="en">Relationship to XGStudio-cpp-UI</span></h2>
     <p data-lang="zh">两个库并存，不是替代关系。cpp-UI 是「一套 Fluent 2 直接长在核心里」的稳定版本，38 个控件、已在 VCL 中使用；Pro 是下一代实验田：设计语言可插拔、材质与虚拟化齐全，控件数量还没补齐。</p>
@@ -116,11 +118,12 @@
     <th><span data-lang="zh">Pro</span><span data-lang="en">Pro</span></th>
     </tr></thead>
     <tbody>
-    <tr><td><span data-lang="zh">设计语言</span><span data-lang="en">Design language</span></td><td><span data-lang="zh">核心内置 Fluent 2</span><span data-lang="en">Fluent 2 in the core</span></td><td><span data-lang="zh">核心中立，Fluent 2 / MD3 预设包可选</span><span data-lang="en">Neutral core, Fluent 2 / MD3 as optional packs</span></td></tr>
+    <tr><td><span data-lang="zh">设计语言</span><span data-lang="en">Design language</span></td><td><span data-lang="zh">核心内置 Fluent 2</span><span data-lang="en">Fluent 2 in the core</span></td><td><span data-lang="zh">核心中立，Fluent 2 为可选预设包（MD3 未落地）</span><span data-lang="en">Neutral core, Fluent 2 as an optional pack (MD3 not shipped)</span></td></tr>
     <tr><td><span data-lang="zh">材质</span><span data-lang="en">Materials</span></td><td><span data-lang="zh">不做 Effect / Acrylic / Mica</span><span data-lang="en">No effects, Acrylic or Mica</span></td><td>Mica / MicaAlt / Acrylic</td></tr>
     <tr><td><span data-lang="zh">主题来源</span><span data-lang="en">Theme source</span></td><td><span data-lang="zh">代码 + 语义色板</span><span data-lang="en">Code + semantic palette</span></td><td><span data-lang="zh">预设 &lt; xml &lt; 代码三级级联</span><span data-lang="en">Preset &lt; xml &lt; code cascade</span></td></tr>
-    <tr><td><span data-lang="zh">布局</span><span data-lang="en">Layout</span></td><td><span data-lang="zh">扁平布局，无 Panel 体系</span><span data-lang="en">Flat layout, no panel system</span></td><td>Panel + StackPanel / Grid / WrapPanel / Canvas</td></tr>
-    <tr><td><span data-lang="zh">控件数</span><span data-lang="en">Controls</span></td><td>38</td><td><span data-lang="zh">27 完成 / 11 部分（清单 86）</span><span data-lang="en">27 done / 11 partial (of 86)</span></td></tr>
+    <tr><td><span data-lang="zh">渲染</span><span data-lang="en">Rendering</span></td><td><span data-lang="zh">Direct2D 1.1 逐控件绘制</span><span data-lang="en">Direct2D 1.1, drawn per control</span></td><td><span data-lang="zh">D3D11 实例批处理，整帧一次提交</span><span data-lang="en">D3D11 instancing, one submit per frame</span></td></tr>
+    <tr><td><span data-lang="zh">布局</span><span data-lang="en">Layout</span></td><td><span data-lang="zh">扁平布局，无 Panel 体系</span><span data-lang="en">Flat layout, no panel system</span></td><td>Panel + StackPanel / Grid / WrapPanel / Canvas / Masonry / Flex</td></tr>
+    <tr><td><span data-lang="zh">控件数</span><span data-lang="en">Controls</span></td><td>38</td><td><span data-lang="zh">43 完成 / 13 部分（清单 86）</span><span data-lang="en">43 done / 13 partial (of 86)</span></td></tr>
     </tbody></table></div>
     <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
     <ul>

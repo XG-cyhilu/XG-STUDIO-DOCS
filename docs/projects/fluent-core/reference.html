@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="fluent-core · 参考" data-en="fluent-core · Reference">fluent-core · 参考</title>
+<meta name="description" content="fluent-core 参考：token 生成、控件工厂、状态层与焦点环。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>fluent-core</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">参考</span><span data-lang="en">Reference</span>
+    </p>
+
+    <h1><span data-lang="zh">参考</span><span data-lang="en">Reference</span></h1>
+    <p class="sub" data-lang="zh">这一页是控件层怎么搭起来的：token 从哪来、生成器怎么筛、工厂函数长什么样、状态层与焦点环为什么这么写。</p>
+    <p class="sub" data-lang="en">How the layer is built: where tokens come from, how the generator filters, what a component factory looks like, and why the state layer and focus ring are written that way.</p>
+    <div class="doc-meta"><span class="chip">tokens</span><span class="chip">factory</span><span class="chip">state layer</span><span class="chip">focus-visible</span></div>
+
+    <h2 id="gallery"><span data-lang="zh">画廊</span><span data-lang="en">Gallery</span></h2>
+    <div class="gallery">
+      <figure>
+        <img src="../../assets/img/fluent-light.png" alt="Light overview" loading="lazy">
+        <figcaption><span data-lang="zh">全量控件（浅色）</span><span data-lang="en">All controls (light)</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../../assets/img/fluent-tokens.png" alt="Token preview" loading="lazy">
+        <figcaption><span data-lang="zh">token 预览页：变量与色板</span><span data-lang="en">Token preview: variables and swatches</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../../assets/img/fluent-a11y.png" alt="a11y assertions" loading="lazy">
+        <figcaption><span data-lang="zh">jsdom 断言：键盘与 ARIA</span><span data-lang="en">jsdom assertions: keyboard and ARIA</span></figcaption>
+      </figure>
+    </div>
+
+    <h2 id="tokens"><span data-lang="zh">token：官方快照 → 只输出用得到的</span><span data-lang="en">Tokens: official snapshot, filtered to what is used</span></h2>
+    <p data-lang="zh">变量名保持官方驼峰（<code>--colorNeutralForeground1</code>），不转 kebab-case——转了就跟官方文档、Figma、示例永久对不上。<code>scripts/gen-tokens.mjs</code> 扫 <code>src/core</code>、<code>src/components</code> 和 <code>demo/index.html</code> 里的 <code>var(--x)</code>，只输出真正被引用的变量：459 个快照变量里出 143 个，其中 73 个随主题变化。<code>--fc-*</code> 是运行时变量，不在快照里，也不该被删。</p>
+    <p data-lang="en">Variable names keep the official camelCase (<code>--colorNeutralForeground1</code>) and are never converted to kebab-case — converting would permanently break alignment with the official docs, Figma and samples. <code>scripts/gen-tokens.mjs</code> scans <code>var(--x)</code> in <code>src/core</code>, <code>src/components</code> and <code>demo/index.html</code> and emits only referenced variables: 143 of the 459 in the snapshot, 73 of which change with theme. <code>--fc-*</code> are runtime variables, absent from the snapshot and never pruned.</p>
+
+    <pre data-file="scripts/gen-tokens.mjs (simplified)">// 只保留源码里真正 var(--x) 引用到的 token；--fc-* 不在快照里，自然被过滤
+const scanFiles = [
+  ...collectFiles(resolve(here, '../src/core'), '.css'),
+  ...collectFiles(resolve(here, '../src/components'), '.css'),
+  resolve(here, '../demo/index.html'),
+];
+
+const used = new Set();
+for (const file of scanFiles) {
+  for (const m of readFileSync(file, 'utf8').matchAll(/var\(\s*--([A-Za-z0-9_-]+)/g)) {
+    if (m[1] in light) used.add(m[1]);
+  }
+}
+
+const usedNames = [...used].sort((a, b) =&gt; a.localeCompare(b));
+const fixed       = usedNames.filter((n) =&gt; !differing.includes(n));   // 不随主题变
+const differingUsed = differing.filter((n) =&gt; used.has(n));            // 随主题变</pre>
+
+    <div class="note">
+      <p data-lang="zh">规矩是「不要手改 <code>tokens.css</code> / <code>tokens.ts</code>」。要补变量，先补快照（从 fluentui 的 <code>packages/tokens</code> 导出 <code>webLightTheme</code> / <code>webDarkTheme</code>），再跑生成器。</p>
+      <p data-lang="en">The rule is: never hand-edit <code>tokens.css</code> or <code>tokens.ts</code>. To add a variable, refresh the snapshot first (export <code>webLightTheme</code> / <code>webDarkTheme</code> from fluentui’s <code>packages/tokens</code>), then rerun the generator.</p>
+    </div>
+
+    <h2 id="factory"><span data-lang="zh">控件工厂：返回 element + update</span><span data-lang="en">Component factory: return element plus update</span></h2>
+    <p data-lang="zh">每个控件是一个函数，返回 <code>{ element, update, addEventListener, focus }</code>。业务状态不在组件里：<code>update()</code> 把新值灌进来，选择、输入这类结果通过事件抛出去。所以同一个按钮可以被 React、Vue、还是一段裸 DOM 代码驱动，控件自己不知道。</p>
+    <p data-lang="en">Each control is a function returning <code>{ element, update, addEventListener, focus }</code>. Business state stays outside: <code>update()</code> pushes new values in, and selections or input go out as events. The same button can therefore be driven by React, Vue or plain DOM code without knowing it.</p>
+
+    <pre data-file="src/components/button/button.ts (simplified)">export function FButton(initial: FButtonOptions = {}): FButtonHandle {
+  const element = document.createElement('button');
+  element.className = 'fc-btn fc-control';
+
+  let state = { appearance: 'secondary', size: 'medium', disabled: false, block: false, selected: false, ...initial };
+
+  const apply = (patch: Partial&lt;FButtonOptions&gt;) =&gt; {
+    state = { ...state, ...patch };
+    element.dataset.appearance = state.appearance;   // 外观交给 CSS 属性选择器
+    element.dataset.size       = state.size;
+    element.disabled           = state.disabled;
+  };
+
+  apply({});
+  return {
+    element,
+    update: apply,                                    // 受控：只进不出
+    addEventListener: element.addEventListener.bind(element),
+    focus: () =&gt; element.focus(),
+  };
+}</pre>
+
+    <h2 id="base"><span data-lang="zh">公共骨架：三档尺寸 + 状态层</span><span data-lang="en">Shared skeleton: three sizes and a state layer</span></h2>
+    <p data-lang="zh">控件只是「骨架 + 自己的皮」。骨架统一了高度、内边距、字号、圆角与过渡，二十来个控件才有同一种手感。状态层用 <code>::after</code> 铺一层 <code>currentColor</code> 的 tint，hover 8%、pressed 16%——<strong>谁的底色都不许动</strong>，这样深浅主题与各种 appearance 自动都对。</p>
+    <p data-lang="en">A control is a shared skeleton plus its own skin. The skeleton fixes height, padding, type scale, radius and transitions, which is what makes twenty-odd controls feel like one set. The state layer is an <code>::after</code> wash tinted with <code>currentColor</code> — 8% on hover, 16% on press — and <strong>no control’s own background is ever modified</strong>, so light, dark and every appearance just work.</p>
+
+    <pre data-file="src/core/base.css (simplified)">:root {
+  --fc-sizeSmall: 24px;  --fc-sizeMedium: 32px;  --fc-sizeLarge: 40px;
+  --fc-tintHover:   color-mix(in srgb, currentColor 8%,  transparent);
+  --fc-tintPressed: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.fc-control { min-height: var(--fc-sizeMedium); padding: 0 var(--spacingHorizontalL);
+              border-radius: var(--borderRadiusMedium); position: relative; isolation: isolate; }
+.fc-control[data-size='small'] { min-height: var(--fc-sizeSmall); padding: 0 var(--spacingHorizontalM);
+                                 font-size: var(--fontSizeBase200); border-radius: var(--borderRadiusSmall); }
+.fc-control[data-size='large'] { min-height: var(--fc-sizeLarge); padding: 0 var(--spacingHorizontalXL);
+                                 font-size: var(--fontSizeBase400); }
+
+.fc-control::after { content: ''; position: absolute; inset: 0; z-index: -1;
+                     border-radius: inherit; background: transparent; pointer-events: none; }
+.fc-control:hover:not(:disabled)::after  { background: var(--fc-tintHover); }
+.fc-control:active:not(:disabled)::after { background: var(--fc-tintPressed); }</pre>
+
+    <h2 id="focus"><span data-lang="zh">焦点环：只给键盘</span><span data-lang="en">Focus ring: keyboard only</span></h2>
+    <p data-lang="zh">照官方 tabster 的做法：2px 实线 <code>--colorStrokeFocus2</code>，外扩 2px，圆角跟随控件，只有 <code>:focus-visible</code> 才出现；鼠标点进来的 focus 显式清掉轮廓。这样鼠标操作不会到处闪蓝框，键盘用户又能一眼看到位置。</p>
+    <p data-lang="en">Following tabster: a 2px solid <code>--colorStrokeFocus2</code> ring with a 2px offset, radius inherited from the control, and shown only under <code>:focus-visible</code>; pointer-induced focus explicitly clears it. Mouse use never flashes blue boxes, and keyboard users always see where they are.</p>
+
+    <pre data-file="src/core/focus.css">:where(.fc-control, .fc-focusable):focus-visible {
+  outline: 2px solid var(--colorStrokeFocus2);
+  outline-offset: 2px;
+}
+:where(.fc-control, .fc-focusable):focus:not(:focus-visible) { outline: none; }</pre>
+
+    <h2 id="a11y"><span data-lang="zh">复合控件的键盘模型</span><span data-lang="en">Keyboard model for composite controls</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th><span data-lang="zh">控件</span><span data-lang="en">Control</span></th><th><span data-lang="zh">角色与键盘</span><span data-lang="en">Role and keys</span></th></tr></thead>
+    <tbody>
+    <tr><td><code>dropdown</code></td><td><span data-lang="zh"><code>role=listbox</code> + <code>option</code>，焦点留在列表上用 <code>aria-activedescendant</code>；Up/Down/Home/End、Enter/Space 选中、Esc 回 trigger</span><span data-lang="en"><code>role=listbox</code> with <code>option</code>; focus stays on the list and moves via <code>aria-activedescendant</code>; Up/Down/Home/End, Enter/Space selects, Esc returns to the trigger</span></td></tr>
+    <tr><td><code>tablist</code></td><td><span data-lang="zh">roving <code>tabindex</code>，Left/Right/Home/End 切换，<code>panelId</code> 决定 <code>aria-controls</code></span><span data-lang="en">Roving <code>tabindex</code>; Left/Right/Home/End switch; <code>panelId</code> drives <code>aria-controls</code></span></td></tr>
+    <tr><td><code>menu</code> / <span data-lang="zh">右键菜单</span><span data-lang="en">context menu</span></td><td><span data-lang="zh"><code>menuitem</code> / <code>menuitemcheckbox</code>，首字母跳转，Esc 关闭并归还焦点</span><span data-lang="en"><code>menuitem</code> / <code>menuitemcheckbox</code>, type-ahead, Esc closes and restores focus</span></td></tr>
+    <tr><td><code>panel</code></td><td><span data-lang="zh"><code>role=dialog</code> + <code>aria-modal</code>，Tab 内部循环，Esc 走 <code>dismiss</code></span><span data-lang="en"><code>role=dialog</code> + <code>aria-modal</code>; Tab cycles inside; Esc fires <code>dismiss</code></span></td></tr>
+    </tbody></table></div>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

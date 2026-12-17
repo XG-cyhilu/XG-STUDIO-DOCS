@@ -43,6 +43,33 @@
           ]
         },
         {
+          href: 'projects/fluent-core/index.html',
+          zh: 'fluent-core', en: 'fluent-core',
+          children: [
+            { href: 'projects/fluent-core/index.html', zh: '说明', en: 'Overview' },
+            { href: 'projects/fluent-core/reference.html', zh: '参考', en: 'Reference' },
+            { href: 'projects/fluent-core/development.html', zh: '开发', en: 'Development' }
+          ]
+        },
+        {
+          href: 'projects/visual-desktop/index.html',
+          zh: 'Visual Desktop', en: 'Visual Desktop',
+          children: [
+            { href: 'projects/visual-desktop/index.html', zh: '说明', en: 'Overview' },
+            { href: 'projects/visual-desktop/reference.html', zh: '参考', en: 'Reference' },
+            { href: 'projects/visual-desktop/development.html', zh: '开发', en: 'Development' }
+          ]
+        },
+        {
+          href: 'projects/material-collection/index.html',
+          zh: 'Material-Collection', en: 'Material-Collection',
+          children: [
+            { href: 'projects/material-collection/index.html', zh: '说明', en: 'Overview' },
+            { href: 'projects/material-collection/reference.html', zh: '参考', en: 'Reference' },
+            { href: 'projects/material-collection/development.html', zh: '开发', en: 'Development' }
+          ]
+        },
+        {
           href: 'projects/void-craft-launcher/index.html',
           zh: 'Void Craft Launcher', en: 'Void Craft Launcher',
           children: [

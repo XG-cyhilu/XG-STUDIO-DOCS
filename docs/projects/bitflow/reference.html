@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-zh="BitFlow · 参考" data-en="BitFlow · Reference">BitFlow · 参考</title>
-<meta name="description" content="BitFlow 参考：桥协议、200 ms 轮询、终端与资源内嵌机制。">
+<meta name="description" content="BitFlow 参考：ConPTY 会话、桥协议与 20 ms tick、资源内嵌、内置命令执行。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../assets/css/site.css">
 </head>
@@ -27,93 +27,124 @@
     </p>
 
     <h1><span data-lang="zh">参考</span><span data-lang="en">Reference</span></h1>
-    <p class="sub" data-lang="zh">这一页讲 BitFlow 的内部机制：页面怎么被喂出来、命令怎么下发、进度为什么靠轮询而不是回调、终端如何直接调 core 模块。</p>
-    <p class="sub" data-lang="en">This page covers BitFlow’s internals: how the page is served, how commands are dispatched, why progress is polled instead of pushed, and how the terminal calls core modules directly.</p>
-    <div class="doc-meta"><span class="chip">postMessage</span><span class="chip">JSON-RPC</span><span class="chip">RCDATA</span><span class="chip">轮询</span></div>
+    <p class="sub" data-lang="zh">这一页讲 BitFlow 的内部机制：ConPTY 会话怎么搭、PTY 字节怎么不跨线程地送到页面、页面资源为什么不走 HTTP、内置命令在哪执行。代码片段取自仓库并做了精简。</p>
+    <p class="sub" data-lang="en">This page covers BitFlow’s internals: how a ConPTY session is assembled, how PTY bytes reach the page without cross-thread calls, why page assets skip HTTP entirely, and where built-in commands run. Snippets come from the repository, trimmed for readability.</p>
+    <div class="doc-meta"><span class="chip">ConPTY</span><span class="chip">AsyncBus</span><span class="chip">20 ms tick</span><span class="chip">RCDATA</span><span class="chip">base64</span></div>
 
-    <h2 id="arch"><span data-lang="zh">页面与宿主的分工</span><span data-lang="en">How page and host split the work</span></h2>
-    <p data-lang="zh">WebView2 的页面源是自造的 <code>https://bitflow.local/</code>：<code>WebResourceRequested</code> 进来时，宿主从 exe 的 RCDATA 资源里取文件、内联 MIME、加 <code>Cache-Control: no-store</code>。外部链接一律由 <code>NavigationStarting</code> 取消并交给系统浏览器，页面自身导航只允许 <code>bitflow.local</code>。</p>
-    <p data-lang="en">The page origin is a synthetic <code>https://bitflow.local/</code>: on <code>WebResourceRequested</code> the host pulls the file from the exe’s RCDATA, inlines the MIME type and adds <code>Cache-Control: no-store</code>. External links are cancelled in <code>NavigationStarting</code> and handed to the system browser; the page may only navigate within <code>bitflow.local</code>.</p>
-    <div class="diagram"><div class="row"><span class="node acc">web/js/app.js</span><span class="arrow">postMessage {rid, cmd, …}</span><span class="node">Bridge::Handle</span><span class="arrow">→</span><span class="node">xgdl / aria2 / xg*</span></div><div class="row"><span class="node">Bridge::Tick</span><span class="arrow">SetTimer 200 ms</span><span class="node acc">{type:"tick", progress, items, events, logs, async}</span></div><div class="cap"><span data-lang="zh">XGDL 本身没有回调，这个轮询循环就是它和 UI 之间唯一的桥。</span><span data-lang="en">XGDL has no callbacks; this polling loop is the only bridge between it and the UI.</span></div></div>
-    <h2 id="protocol"><span data-lang="zh">桥协议</span><span data-lang="en">Bridge protocol</span></h2>
-    <div class="table-wrap">
-    <table>
-    <thead><tr>
-    <th><span data-lang="zh">下行 cmd</span><span data-lang="en">Command</span></th>
-    <th><span data-lang="zh">参数</span><span data-lang="en">Arguments</span></th>
-    </tr></thead>
-    <tbody>
-    <tr><td><code>app.info</code></td><td><span data-lang="zh">—；返回名称、版本、引擎、主题、下载目录</span><span data-lang="en">—; returns name, version, engine, theme, download dir</span></td></tr>
-    <tr><td><code>settings.get</code> / <code>settings.set</code></td><td><span data-lang="zh">9 个设置项；返回 <code>saved</code> 或 <code>restartRequired</code></span><span data-lang="en">Nine settings; returns <code>saved</code> or <code>restartRequired</code></span></td></tr>
-    <tr><td><code>dl.add</code> / <code>dl.cancel</code> / <code>dl.query</code> / <code>dl.cancelAll</code></td><td><span data-lang="zh">url、path、size、algo、digest、mirrors、headers、priority、mtime</span><span data-lang="en">url, path, size, algo, digest, mirrors, headers, priority, mtime</span></td></tr>
-    <tr><td><code>engine.pause</code> / <code>engine.resume</code></td><td><span data-lang="zh">暂停 / 恢复派发（全局）</span><span data-lang="en">Pause/resume dispatching (global)</span></td></tr>
-    <tr><td><code>task.verify</code> / <code>task.extract</code></td><td><span data-lang="zh">重算 SHA-256 / 解压该任务的 zip</span><span data-lang="en">Recompute SHA-256 / extract the task’s zip</span></td></tr>
-    <tr><td><code>term.exec</code></td><td><span data-lang="zh">执行一行终端命令，结果按 <code>term</code> 异步回推</span><span data-lang="en">Run one terminal line; output returns as an async <code>term</code> event</span></td></tr>
-    <tr><td><code>net.probe</code></td><td><span data-lang="zh">测速，结果异步回推</span><span data-lang="en">Probe; result pushed asynchronously</span></td></tr>
-    <tr><td><code>shell.reveal</code> / <code>shell.openUrl</code> / <code>log.revealDir</code></td><td><span data-lang="zh">定位文件、开浏览器、开日志目录</span><span data-lang="en">Reveal a file, open the browser, open the log folder</span></td></tr>
-    </tbody></table></div>
-    <p data-lang="zh">上行只有三种类型：<code>reply</code>（命令应答，带 <code>rid</code>）、<code>tick</code>（progress + items + events + logs + async 五段聚合）、<code>theme</code>。一次 <code>tick</code> 把所有可变状态推完，页面不需要为每个任务单独订阅。</p>
-    <p data-lang="en">Only three upstream types exist: <code>reply</code> (command response carrying <code>rid</code>), <code>tick</code> (progress + items + events + logs + async in one payload) and <code>theme</code>. One <code>tick</code> carries all mutable state, so the page never subscribes per task.</p>
-    <h2 id="tick"><span data-lang="zh">200 ms 轮询</span><span data-lang="en">The 200 ms tick</span></h2>
-    <p data-lang="zh">宿主用 <code>SetTimer</code> 每 200 ms 调一次 <code>Bridge::Tick()</code>：一次推送聚合进度、每个任务的明细、抽干的事件、日志行，以及后台任务（校验 / 解压 / 测速）的异步结果。每 25 次顺带刷一次日志缓冲。</p>
-    <p data-lang="en">The host calls <code>Bridge::Tick()</code> from a <code>SetTimer</code> every 200 ms, pushing aggregate progress, per-task detail, drained events, log lines and async results from background work (verify / extract / probe). Every 25th tick also flushes the log buffer.</p>
-    <pre data-file="src/bridge.cpp (simplified)">void Bridge::Tick() {
-    if (!started_ || !sink_) return;
+    <h2 id="gallery"><span data-lang="zh">画廊</span><span data-lang="en">Gallery</span></h2>
+    <div class="gallery">
+      <figure>
+        <img src="../../assets/img/bitflow-sessions.png" alt="BitFlow empty session" loading="lazy">
+        <figcaption><span data-lang="zh">刚启动：一个 PowerShell 会话，状态栏显示尺寸与 pid</span><span data-lang="en">Fresh start: one PowerShell session, with size and pid in the status bar</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../../assets/img/bitflow-help.png" alt="BitFlow help output" loading="lazy">
+        <figcaption><span data-lang="zh">新建会话菜单 + <code>bitflow help</code> 的内置命令清单</span><span data-lang="en">New-session menu and the built-in command list from <code>bitflow help</code></span></figcaption>
+      </figure>
+      <figure>
+        <img src="../../assets/img/bitflow-settings.png" alt="BitFlow settings" loading="lazy">
+        <figcaption><span data-lang="zh">设置页与「关于」：版本、安装 ID、日志目录、配置文件路径</span><span data-lang="en">Settings and About: version, install ID, log directory, config path</span></figcaption>
+      </figure>
+    </div>
 
-    // 后台探测完大小的任务在这里真正入队（只在 UI 线程动 mgr_ / order_ / paths_）
-    for (auto&amp; it : DrainReadyAdds()) {
-        uint32_t id = EnqueueAdd(it.url, it.path, it.opt);
-        bus_-&gt;Push(Json{{"type","added"}, {"task",id}, {"ok", id != 0}});
-    }
+    <h2 id="pty"><span data-lang="zh">会话：一对管道加一个伪控制台</span><span data-lang="en">Sessions: two pipes around one pseudo console</span></h2>
+    <p data-lang="zh">一个会话就是一次 <code>CreatePseudoConsole</code>：建两条管道（我们写、PTY 读；PTY 写、我们读），把读端与写端交给伪控制台，再用 <code>STARTUPINFOEX</code> 把 <code>hPC</code> 属性列表塞进子进程。之后 <code>WriteFile</code> 就是键盘输入，读线程 <code>ReadFile</code> 就是屏幕输出，<code>ResizePseudoConsole</code> 就是窗口尺寸变化——没有一层字符串模拟。</p>
+    <p data-lang="en">A session is one <code>CreatePseudoConsole</code>: two pipes (we write, the PTY reads; the PTY writes, we read), both handed to the pseudo console, with the <code>hPC</code> attribute list passed to the child via <code>STARTUPINFOEX</code>. From then on <code>WriteFile</code> is keyboard input, the read thread’s <code>ReadFile</code> is screen output, and <code>ResizePseudoConsole</code> is a resize — no string simulation layer anywhere.</p>
 
+    <pre data-file="src/pty.h">class ConPty {
+public:
+    using Sink = std::function&lt;void(const char* data, size_t size)&gt;;
+
+    bool Start(const std::wstring&amp; commandLine, const std::wstring&amp; cwd,
+               short cols, short rows, Sink sink, std::string* error = nullptr);
+    void Write(const char* data, size_t size);   // 按键 → PTY
+    void Resize(short cols, short rows);         // ResizePseudoConsole
+    void Stop();                                 // TerminateProcess → ClosePseudoConsole
+
+    bool  Alive() const { return alive_.load(); }
+    DWORD Pid()   const { return pid_; }
+
+private:
+    void ReadLoop();          // 独立线程，只往队列里塞字节
+
+    HPCON  hpc_ = nullptr;
+    HANDLE in_  = nullptr;    // 我们写入，pty 读出
+    HANDLE out_ = nullptr;    // pty 写入，我们读出
+    HANDLE process_ = nullptr;
+    std::thread reader_;
+    Sink sink_;
+};</pre>
+
+    <div class="note">
+      <p data-lang="zh">读线程<strong>不碰 WebView</strong>。<code>Sink</code> 只把一段 base64 文本推进 <code>AsyncBus</code> 的队列，由 UI 线程的定时器统一取走发送——跨线程调用 WebView2 是未定义行为，这条边界是硬性的。</p>
+      <p data-lang="en">The read thread <strong>never touches WebView</strong>. The <code>Sink</code> only pushes a base64 string into the <code>AsyncBus</code> queue, and the UI-thread timer drains it. Calling WebView2 from another thread is undefined behaviour, so this boundary is absolute.</p>
+    </div>
+
+    <h2 id="tick"><span data-lang="zh">桥与 tick：20 ms 一次，批着发</span><span data-lang="en">Bridge and tick: every 20 ms, in batches</span></h2>
+    <p data-lang="zh">页面 <code>postMessage({rid, cmd, …})</code> 下发命令，宿主同步回 <code>{type:"reply", rid, ok, data}</code>；异步的东西（PTY 输出、内置命令结果、测速）走另一条路，由 <code>SetTimer</code> 每 20 ms 调一次 <code>Bridge::Tick()</code> 批量取队列。</p>
+    <p data-lang="en">The page sends <code>postMessage({rid, cmd, …})</code>, and the host synchronously replies <code>{type:"reply", rid, ok, data}</code>. Asynchronous work — PTY output, built-in command results, speed tests — takes another path: a <code>SetTimer</code> calls <code>Bridge::Tick()</code> every 20 ms and drains the queue in batches.</p>
+
+    <pre data-file="src/bridge.cpp (simplified)">ConPty::Sink sink = [bus, id](const char* data, size_t size) {
     jsn::Writer w;
     w.BeginObject();
-    w.Key("type").Str("tick");
-
-    xgdl::Progress p = mgr_-&gt;Snapshot();
-    w.Key("progress").BeginObject();
-    w.Key("total").U64(p.bytesTotal);
-    w.Key("done").U64(p.bytesDone);
-    w.Key("speed").Num(p.bytesPerSec);
+    w.Key("type").Str("term.data");
+    w.Key("id").U64(id);
+    w.Key("data").Str(Base64Encode(data, size));   // 二进制安全，跨进程序列化
     w.EndObject();
-    // …items / events / logs / async 四段随后追加
+    bus-&gt;Push(w.Str());                             // 只入队，不碰 WebView
+};
+
+void Bridge::Tick() {
+    ++frame_;
+    bool tickFrame = (frame_ % 10) == 0;            // 200 ms 推一次会话状态
+    if ((frame_ % 50) == 0) xglog::Flush();         // 1 s 刷一次日志
+
+    std::string msg;
+    while (bus_-&gt;Pop(&amp;msg)) Post(msg);              // PTY 输出逐条发出
+    if (tickFrame) Post(SessionsJson());            // {sessions:[{id,alive,pid,cols,rows,shell}]}
 }</pre>
-    <div class="note">
-      <p data-lang="zh">进度按字节实时统计：单任务的 <code>sizeDone</code> = 已完成块字节 + 每个在飞块当前收到的字节，所以进度条不会按 512 KB 一格一格跳。</p>
-      <p data-lang="en">Progress is counted in bytes: a task’s <code>sizeDone</code> is completed chunk bytes plus bytes currently received by in-flight chunks, so the bar never jumps in 512 KB steps.</p>
-    </div>
-    <h2 id="terminal"><span data-lang="zh">内置终端</span><span data-lang="en">Built-in terminal</span></h2>
-    <p data-lang="zh">终端不是装饰：输入行把整行交给 <code>term.exec</code>，宿主在后台线程里调 <code>term::Run</code>，再以 <code>term</code> 事件异步回推（每行带 <code>kind</code>：out / err / info / echo / clear）。当前目录初始为设置的下载目录。</p>
-    <p data-lang="en">The terminal is functional: the input line hands the whole line to <code>term.exec</code>, the host runs <code>term::Run</code> on a worker thread and returns a <code>term</code> event (each line tagged out / err / info / echo / clear). The working directory starts at the configured download folder.</p>
-    <div class="table-wrap">
-    <table>
-    <thead><tr>
-    <th><span data-lang="zh">命令</span><span data-lang="en">Command</span></th>
-    <th><span data-lang="zh">走哪个模块</span><span data-lang="en">Module</span></th>
-    </tr></thead>
-    <tbody>
-    <tr><td><code>help</code> <code>clear</code> <code>echo</code> <code>pwd</code> <code>cd</code></td><td><span data-lang="zh">终端自身</span><span data-lang="en">Terminal itself</span></td></tr>
-    <tr><td><code>ls [path] [-r]</code></td><td><code>xgfs::ListDir</code></td></tr>
-    <tr><td><code>stat &lt;path&gt;</code> / <code>df [path]</code></td><td><code>xgfs::Size</code> / <code>DiskSpace</code></td></tr>
-    <tr><td><code>mkdir</code> <code>rm [-r]</code> <code>cp</code> <code>mv</code></td><td><code>xgfs</code></td></tr>
-    <tr><td><code>hash &lt;alg&gt; &lt;path&gt;</code></td><td><code>xgcrypto::HashFileHex</code></td></tr>
-    <tr><td><code>zip list</code> / <code>zip extract</code></td><td><code>xgzip</code></td></tr>
-    <tr><td><code>net probe</code> / <code>net get</code></td><td><code>xgnet::Client</code></td></tr>
-    <tr><td><code>run &lt;command line&gt;</code></td><td><code>xgproc::Run</code></td></tr>
-    <tr><td><code>cfg dump</code> / <code>cfg get</code> / <code>cfg set</code></td><td><code>xgcfg</code>（写的就是 settings.json）</td></tr>
-    <tr><td><code>secure rand</code> / <code>hmac</code> / <code>b64</code> / <code>b64d</code></td><td><code>xgsecure</code></td></tr>
-    <tr><td><code>log level</code> / <code>log dir</code></td><td><code>xglog</code></td></tr>
-    </tbody></table></div>
-    <h2 id="assets"><span data-lang="zh">资源内嵌</span><span data-lang="en">Embedded assets</span></h2>
-    <p data-lang="zh"><code>cmake/embed_web_assets.cmake</code> 把 <code>web/</code> 打成 RCDATA 资源表，文件名即资源名。这样 exe 旁边没有任何 web 目录，也不会因为用户改了页面文件导致「界面和二进制版本不一致」。</p>
-    <p data-lang="en"><code>cmake/embed_web_assets.cmake</code> packs <code>web/</code> into an RCDATA table where the file name is the resource name. The exe therefore has no sibling web folder, and a user cannot edit the assets into a mismatch with the binary.</p>
-    <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
-    <ul>
-    <li data-lang="zh"><a href="index.html">说明：功能与技术栈</a></li>
-        <li data-lang="en"><a href="index.html">Overview: features and stack</a></li>
-    <li data-lang="zh"><a href="development.html">开发：构建、源码模块与应用数据</a></li>
-        <li data-lang="en"><a href="development.html">Development: build, modules and app data</a></li>
-    </ul>
+
+    <p data-lang="zh">前端收到 <code>term.data</code> 后：base64 → <code>Uint8Array</code> → <code>TextDecoder({stream:true})</code> → <code>term.write()</code>。流式解码器会把被切开的 UTF-8 多字节序列留到下一块，所以中文不会在两个 chunk 之间变成乱码。</p>
+    <p data-lang="en">On <code>term.data</code> the page does base64 → <code>Uint8Array</code> → <code>TextDecoder({stream:true})</code> → <code>term.write()</code>. The streaming decoder holds an incomplete UTF-8 sequence for the next chunk, so CJK text never breaks across a chunk boundary.</p>
+
+    <h2 id="assets"><span data-lang="zh">页面资源：从 exe 里读，不开服务</span><span data-lang="en">Page assets: read from the exe, no server</span></h2>
+    <p data-lang="zh">构建时 <code>cmake/embed_web_assets.cmake</code> 把 <code>web/</code> 整个打成一个 RCDATA 资源。运行时页面源是伪造的 <code>https://bitflow.local/</code>，<code>WebResourceRequested</code> 根据路径从资源里取文件、补上 MIME 与 <code>Cache-Control: no-store</code>。没有资源目录、没有本地 HTTP 端口，也就没有端口冲突与本地文件被替换的问题。</p>
+    <p data-lang="en">At build time <code>cmake/embed_web_assets.cmake</code> packs all of <code>web/</code> into one RCDATA resource. At runtime the page origin is the synthetic <code>https://bitflow.local/</code>; <code>WebResourceRequested</code> looks the path up in the resource, sets the MIME type and <code>Cache-Control: no-store</code>. No asset directory, no local HTTP port — hence no port conflicts and no risk of local files being swapped.</p>
+
+    <pre data-file="src/main.cpp (simplified)">AddWebResourceRequestedFilter(L"https://bitflow.local/*", COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
+
+webview-&gt;add_WebResourceRequested([this](auto&amp;, auto args) {
+    auto req  = args-&gt;get_Request();
+    auto uri  = req-&gt;get_Uri();
+    auto path = PathFromBitflowUri(uri);            // 只认 /、/css/、/js/、/vendor/
+    std::string body, mime;
+    if (LoadRcData(path, &amp;body, &amp;mime))
+        Respond(args, 200, mime, body);             // 内联 MIME + no-store
+    else
+        Respond(args, 404, "text/plain", "not found");
+});
+
+// 外部链接交给系统浏览器，页面自身只允许 bitflow.local
+webview-&gt;add_NavigationStarting([](auto&amp;, auto args) {
+    if (!IsBitflowLocal(args-&gt;get_Uri())) { args-&gt;put_Cancel(TRUE); ShellExecuteUri(args-&gt;get_Uri()); }
+});</pre>
+
+    <h2 id="commands"><span data-lang="zh">内置命令：在宿主里跑 core</span><span data-lang="en">Built-in commands: core, run in the host</span></h2>
+    <p data-lang="zh"><code>term.exec</code> 把整行交给 <code>terminal.cpp</code> 的解析器，按命令名分派到 core 模块；执行放在任务线程，结果以 <code>term.result</code> 的 <code>{kind, text}</code> 行数组回写到当前终端（<code>kind</code> 为 <code>out</code> / <code>err</code> / <code>info</code> / <code>echo</code> / <code>clear</code>）。所以内置输出和真实 PTY 输出在同一块屏上，但永远不会混进 PTY 的字节流。</p>
+    <p data-lang="en"><code>term.exec</code> hands the whole line to the parser in <code>terminal.cpp</code>, which dispatches by command name into a core module; execution happens on a task thread and results come back as <code>term.result</code> — an array of <code>{kind, text}</code> lines with <code>kind</code> being <code>out</code> / <code>err</code> / <code>info</code> / <code>echo</code> / <code>clear</code>. Built-in output therefore shares the same screen as real PTY output but never enters the PTY byte stream.</p>
+
+    <pre data-file="web/js/app.js (simplified)">const res = await bridge.call('term.exec', { line });
+// 宿主异步推 term.result
+bridge.on('term.result', ({ lines }) =&gt; {
+  for (const ln of lines) {
+    if (ln.kind === 'clear') term.clear();
+    else term.writeln(styleFor(ln.kind) + ln.text + '\x1b[0m');
+  }
+});</pre>
+
+    <h2 id="theme"><span data-lang="zh">主题：系统变了，终端跟着变</span><span data-lang="en">Theme: the terminal follows the system</span></h2>
+    <p data-lang="zh"><code>WM_SETTINGCHANGE</code> 的 <code>ImmersiveColorSet</code> 一到，宿主重设 DWM 属性（20 / 34 / 35 / 36）并向页面推 <code>{type:"theme"}</code>；页面切 <code>data-theme</code>，xterm 从 CSS 变量重新取前景、背景、光标与 16 色。窗口底色与页面 <code>--color-app-surface</code> 保持一致，加载瞬间不会闪白。</p>
+    <p data-lang="en">When <code>WM_SETTINGCHANGE</code> carries <code>ImmersiveColorSet</code>, the host resets the DWM attributes (20 / 34 / 35 / 36) and pushes <code>{type:"theme"}</code> to the page; the page flips <code>data-theme</code> and xterm re-reads foreground, background, cursor and the 16-colour palette from CSS variables. The window background matches <code>--color-app-surface</code>, so there is no white flash on load.</p>
 
     <nav id="pager" class="pager" aria-label="Page navigation"></nav>
     <div id="edit-row" class="edit-row"></div>

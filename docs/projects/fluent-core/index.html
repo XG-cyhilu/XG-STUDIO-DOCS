@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="fluent-core · 说明" data-en="fluent-core · Overview">fluent-core · 说明</title>
+<meta name="description" content="fluent-core 项目说明：Fluent 2 的原生 TypeScript 控件层，零依赖、不绑框架。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>fluent-core</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">说明</span><span data-lang="en">Overview</span>
+    </p>
+
+    <h1>fluent-core</h1>
+    <p class="sub" data-lang="zh">Fluent 2 的原生 TypeScript 控件层。不是 UI 框架，是样式层：不做布局、不做路由、不管业务状态——只把官方那套控件原样做出来，零依赖，不绑框架。</p>
+    <p class="sub" data-lang="en">A native TypeScript control layer for Fluent 2. Not a UI framework but a style layer: no layout system, no router, no business state — just the official controls, faithfully, with zero dependencies and no framework binding.</p>
+    <div class="doc-meta"><span class="chip">TypeScript 5.7</span><span class="chip">零依赖</span><span class="chip">37 组件</span><span class="chip">MIT</span><span class="chip">v0.1.0</span></div>
+
+    <div class="cards">
+      <div class="card"><b><span data-lang="zh">给谁用</span><span data-lang="en">Who it is for</span></b><p data-lang="zh">WebView2 壳、Tauri 项目、裸页面，甚至一个静态 HTML 里塞两行 <code>&lt;script type="module"&gt;</code>。</p><p data-lang="en">WebView2 shells, Tauri apps, plain pages, even a static HTML file with two lines of <code>&lt;script type="module"&gt;</code>.</p></div>
+      <div class="card"><b><span data-lang="zh">和 UI-Pro 的关系</span><span data-lang="en">Relation to UI-Pro</span></b><p data-lang="zh">UI-Pro 是 C++/D3D11 的桌面控件库；fluent-core 是同一套 Fluent 2 语言在 Web 上的原生 TS 版，两边共享设计规范而非代码。</p><p data-lang="en">UI-Pro is the C++/D3D11 desktop control library; fluent-core is the same Fluent 2 language as native TS for the web. They share the spec, not the code.</p></div>
+      <div class="card"><b><span data-lang="zh">按需取</span><span data-lang="en">Pick per component</span></b><p data-lang="zh"><code>fluent-core/button</code> 只拿按钮，JS 与 CSS 都走子路径，CSS 自带 token 依赖。</p><p data-lang="en"><code>fluent-core/button</code> for just the button: JS and CSS both go through subpaths, and the CSS pulls its own token dependency.</p></div>
+    </div>
+
+    <h2 id="principles"><span data-lang="zh">三条纪律</span><span data-lang="en">Three rules</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th><span data-lang="zh">纪律</span><span data-lang="en">Rule</span></th><th><span data-lang="zh">含义</span><span data-lang="en">Meaning</span></th></tr></thead>
+    <tbody>
+    <tr><td><span data-lang="zh">零依赖</span><span data-lang="en">Zero dependencies</span></td><td><span data-lang="zh"><code>dist/</code> 里没有一条指向外部包的 <code>from</code>，有脚本做检查</span><span data-lang="en">No <code>from</code> in <code>dist/</code> points outside the package; a script enforces it</span></td></tr>
+    <tr><td><span data-lang="zh">受控</span><span data-lang="en">Controlled</span></td><td><span data-lang="zh">组件不存业务状态：值靠 <code>update()</code> 灌入，交互靠事件抛出</span><span data-lang="en">No business state inside: values come in through <code>update()</code>, interactions go out as events</span></td></tr>
+    <tr><td><span data-lang="zh">主题只走 CSS 变量</span><span data-lang="en">Theme via CSS variables only</span></td><td><span data-lang="zh">TS 里没有色值，换肤 = 换一份 <code>tokens.css</code></span><span data-lang="en">No colour literals in TS; reskinning means swapping a <code>tokens.css</code></span></td></tr>
+    </tbody></table></div>
+
+    <h2 id="interface"><span data-lang="zh">界面</span><span data-lang="en">Interface</span></h2>
+    <p data-lang="zh">尺寸只有三档：<code>small 24 / medium 32 / large 40</code>，高度、内边距、字号一起变。状态层只叠一层 tint（<code>color-mix(currentColor 8% / 16%)</code>），不动 <code>background</code>；焦点环是 2px 内圈 + 2px 外圈，只在 <code>:focus-visible</code> 出现。深色主题给任意容器加 <code>data-theme="dark"</code>，不写就跟随系统。</p>
+    <p data-lang="en">Three sizes only: <code>small 24 / medium 32 / large 40</code>, with height, padding and type scale moving together. State layers only stack a tint (<code>color-mix(currentColor 8% / 16%)</code>) and never touch <code>background</code>; the focus ring is a 2px inner plus 2px outer ring, only under <code>:focus-visible</code>. Put <code>data-theme="dark"</code> on any container for dark; omit it to follow the system.</p>
+
+    <figure class="shot">
+      <img src="../../assets/img/fluent-light.png" alt="fluent-core light overview" loading="lazy">
+      <figcaption><span data-lang="zh">控件总览（浅色）：demo 里把所有组件排在一页</span><span data-lang="en">Control overview (light): every component laid out on one demo page</span></figcaption>
+    </figure>
+
+    <div class="gallery">
+      <figure>
+        <img src="../../assets/img/fluent-dark.png" alt="Dark overview" loading="lazy">
+        <figcaption><span data-lang="zh">深色：同一份 CSS，只换变量</span><span data-lang="en">Dark: same CSS, different variables</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../../assets/img/fluent-icons.png" alt="Icons" loading="lazy">
+        <figcaption><span data-lang="zh">图标变体与 icon-button</span><span data-lang="en">Icon variants and icon-button</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../../assets/img/fluent-small.png" alt="Small size" loading="lazy">
+        <figcaption><span data-lang="zh">small 尺寸与深色组合</span><span data-lang="en">Small size in dark</span></figcaption>
+      </figure>
+    </div>
+
+    <h2 id="coverage"><span data-lang="zh">覆盖范围</span><span data-lang="en">Coverage</span></h2>
+    <p data-lang="zh">37 个组件目录，P0 / P1 / P2 三档全部落地：</p>
+    <p data-lang="en">37 component directories; all of P0, P1 and P2 have landed:</p>
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th><span data-lang="zh">优先档</span><span data-lang="en">Tier</span></th><th><span data-lang="zh">组件</span><span data-lang="en">Components</span></th></tr></thead>
+    <tbody>
+    <tr><td>P0（24）</td><td>button / icon-button / switch / checkbox / radio-group / slider / progress / spinner / text-field / field / label / card / divider / list / badge / avatar / tooltip / tablist / toast / dropdown / panel / table / menu / spin-button / search-box</td></tr>
+    <tr><td>P1（7）</td><td>breadcrumb / message-bar / tag / popover / toolbar / info-label / skeleton</td></tr>
+    <tr><td>P2（5）</td><td>persona / color-picker（含 swatch） / date-picker（含 calendar） / carousel / accordion</td></tr>
+    </tbody></table></div>
+
+    <h2 id="a11y"><span data-lang="zh">无障碍不是附加项</span><span data-lang="en">Accessibility is not an add-on</span></h2>
+    <p data-lang="zh">复合控件按原生语义补齐 ARIA 与键盘，鼠标行为不变。八类重点：<code>dropdown</code>（listbox + <code>aria-activedescendant</code>）、<code>tablist</code>（roving tabindex）、<code>menu</code> / 右键菜单（首字母跳转）、<code>panel</code>（dialog + 焦点循环）、<code>progress</code> / <code>spinner</code>（<code>aria-busy</code>）、<code>toast</code> / <code>message-bar</code>（<code>aria-live</code>）、<code>tooltip</code>（<code>aria-describedby</code>）、<code>field</code>（label / hint / invalid 串起来）。默认名是中文，可用 <code>setFluentLabels()</code> 一次覆盖成任意语言。</p>
+    <p data-lang="en">Composite controls carry proper ARIA and keyboard support while mouse behaviour stays unchanged. Eight areas matter: <code>dropdown</code> (listbox with <code>aria-activedescendant</code>), <code>tablist</code> (roving tabindex), <code>menu</code> and context menus (first-letter jump), <code>panel</code> (dialog with focus trapping), <code>progress</code> / <code>spinner</code> (<code>aria-busy</code>), <code>toast</code> / <code>message-bar</code> (<code>aria-live</code>), <code>tooltip</code> (<code>aria-describedby</code>), <code>field</code> (label, hint and invalid wired together). Default accessible names are Chinese and can be replaced wholesale with <code>setFluentLabels()</code>.</p>
+
+    <figure class="shot">
+      <img src="../../assets/img/fluent-a11y.png" alt="Accessibility checks" loading="lazy">
+      <figcaption><span data-lang="zh">jsdom 里的键盘与读屏断言</span><span data-lang="en">Keyboard and screen-reader assertions in jsdom</span></figcaption>
+    </figure>
+
+    <h2 id="stack"><span data-lang="zh">技术栈</span><span data-lang="en">Stack</span></h2>
+    <ul>
+      <li data-lang="zh">TypeScript 5.7，esbuild 0.25 打包；Node ≥ 18 构建，无运行时依赖。</li>
+      <li data-lang="en">TypeScript 5.7, bundled with esbuild 0.25; Node ≥ 18 to build, no runtime dependencies.</li>
+      <li data-lang="zh">token 层：官方 <code>webLightTheme</code> / <code>webDarkTheme</code> 快照 459 个变量，生成器只输出实际引用到的 143 个。</li>
+      <li data-lang="en">Tokens: a 459-variable snapshot of the official <code>webLightTheme</code> / <code>webDarkTheme</code>, with the generator emitting only the 143 actually referenced.</li>
+      <li data-lang="zh">许可证 MIT；当前版本 0.1.0，<code>private: true</code>（尚未发布到 npm）。</li>
+      <li data-lang="en">MIT licensed; version 0.1.0 with <code>private: true</code> (not published to npm yet).</li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

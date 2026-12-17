@@ -42,11 +42,13 @@
     <tr><td><span data-lang="zh">语言标准</span><span data-lang="en">Language</span></td><td>C++17</td></tr>
     <tr><td><span data-lang="zh">编译器</span><span data-lang="en">Compiler</span></td><td>MSVC 19.4x（Visual Studio 2022）</td></tr>
     <tr><td><span data-lang="zh">构建</span><span data-lang="en">Build</span></td><td>CMake 3.20+，Ninja 或 VS 生成器</td></tr>
-    <tr><td><span data-lang="zh">图形</span><span data-lang="en">Graphics</span></td><td>Direct2D 1.1（<code>ID2D1DeviceContext</code>）+ D3D11 + DXGI</td></tr>
-    <tr><td><span data-lang="zh">合成</span><span data-lang="en">Composition</span></td><td>DirectComposition（per-pixel alpha，可选关闭）</td></tr>
-    <tr><td><span data-lang="zh">文字 / 图像</span><span data-lang="en">Text / imaging</span></td><td>DirectWrite、WIC</td></tr>
+    <tr><td><span data-lang="zh">图形</span><span data-lang="en">Graphics</span></td><td>Direct3D 11（实例批处理 + HLSL）+ DXGI；<strong>不再使用 Direct2D</strong></td></tr>
+    <tr><td><span data-lang="zh">合成</span><span data-lang="en">Composition</span></td><td>DirectComposition（per-pixel alpha，<code>InitWindow(hwnd, false)</code> 可关闭）</td></tr>
+    <tr><td><span data-lang="zh">文字 / 图像</span><span data-lang="en">Text / imaging</span></td><td>DirectWrite（排版 + 私有字体集合）、WIC（图片解码/编码）</td></tr>
+    <tr><td><span data-lang="zh">着色</span><span data-lang="en">Shaders</span></td><td><span data-lang="zh">HLSL 内联在 <code>src/d3d/Shaders.h</code>，运行期编译，无 .cso 文件</span><span data-lang="en">HLSL lives inline in <code>src/d3d/Shaders.h</code> and is compiled at runtime; no .cso files</span></td></tr>
     <tr><td><span data-lang="zh">系统</span><span data-lang="en">OS</span></td><td><span data-lang="zh">Windows 10 / 11，x64</span><span data-lang="en">Windows 10 / 11, x64</span></td></tr>
     <tr><td><span data-lang="zh">外部依赖</span><span data-lang="en">Dependencies</span></td><td><span data-lang="zh">无。全部是系统库，不需要 vcpkg</span><span data-lang="en">None. System libraries only, no vcpkg</span></td></tr>
+    <tr><td><span data-lang="zh">链接库</span><span data-lang="en">Link libraries</span></td><td><code>d3d11 dxgi dxguid dwrite dcomp dwmapi windowscodecs imm32</code>（<code>d3dcompiler</code> 只给切片/核心测试用）</td></tr>
     <tr><td><span data-lang="zh">许可</span><span data-lang="en">License</span></td><td>Apache-2.0</td></tr>
     </tbody></table></div>
     <h2 id="tree"><span data-lang="zh">目录结构</span><span data-lang="en">Repository layout</span></h2>
@@ -54,18 +56,20 @@
 ├─ include/xgui/             公开头：Renderer / DrawList / Control / Theme / Style
 │                            Panel / Popup / Elevation / Motion / Easing / Typography
 │                            Palette / IconSet / Shapes / ShadowTypes / Types / Export
-├─ include/xgui/components/  34 个控件头（Button、Menu、VirtualList、SectionPage…）
+├─ include/xgui/components/  42 个控件头（Button、Menu、VirtualList、TabView、TitleBar…）
 ├─ include/xgui/Materials/   Material.h + Mica / MicaAlt / Acrylic
 ├─ include/xgui/packs/       Fluent2.h（预设包入口）
 ├─ src/                      15 个核心编译单元：Gfx Paint Text Shadow Style Theme
 │                            Palette Easing Elevation Typography Panel Popup Control
 │                            IconSet Bitmap
-├─ src/components/           34 个控件编译单元 + Support.h（内部工具）
+├─ src/d3d/                  RenderCore.cpp/.h（实例批处理与资源）+ Shaders.h（HLSL）
+├─ src/components/           42 个控件编译单元 + Support.h（内部工具）
 ├─ src/Materials/            Material.cpp + Mica/ MicaAlt/ Acrylic/
 ├─ packs/fluent2/Pack.cpp    Fluent 2 预设，独立编译单元（不链也能编核心）
-├─ demo/                     main.cpp（XGUIDemo） gallery.cpp（XGUIGallery，十页）
+├─ demo/                     main.cpp（XGUIDemo） gallery.cpp（XGUIGallery，十二页）
 ├─ tools/                    rendercheck damagecheck themecheck layoutcheck
-│                            sectionprobe accent + 6 个 *.ps1 截图/探针脚本
+│                            sectionprobe structurecheck btnprobe accent
+│                            slice/ coretest/ + 6 个 *.ps1 截图/探针脚本
 ├─ docs/                     COMPONENTS.md PLAN.md plan/*.md screenshots/
 └─ CMakeLists.txt</pre></div>
     <div class="note">
@@ -81,11 +85,11 @@
     <th><span data-lang="zh">用途</span><span data-lang="en">Purpose</span></th>
     </tr></thead>
     <tbody>
-    <tr><td><code>xgui/Renderer.h</code></td><td><code>InitWindow</code> / <code>InitOffscreen</code> / <code>AddText</code> / <code>AddShadow</code> / <code>AddMaterial</code> / <code>Draw</code> / <code>Present</code> / <code>SavePng</code></td><td><span data-lang="zh">设备与资源句柄表，渲染唯一入口</span><span data-lang="en">Device and resource handles; the only rendering entry point</span></td></tr>
-    <tr><td><code>xgui/DrawList.h</code></td><td><code>FillRound</code> / <code>StrokeRound</code> / <code>Text</code> / <code>Shadow</code> / <code>PushClip</code> / <code>Backdrop</code> / <code>Bounds</code></td><td><span data-lang="zh">控件到渲染器的唯一通道</span><span data-lang="en">The only channel from controls to the renderer</span></td></tr>
+    <tr><td><code>xgui/Renderer.h</code></td><td><code>InitWindow</code> / <code>InitOffscreen</code> / <code>AddText</code> / <code>LoadFontFile</code> / <code>AddShadow</code> / <code>AddMaterial</code> / <code>AddImageFile</code> / <code>AddImagePixels</code> / <code>Draw</code> / <code>Present</code> / <code>SavePng</code></td><td><span data-lang="zh">设备与资源句柄表，渲染唯一入口</span><span data-lang="en">Device and resource handles; the only rendering entry point</span></td></tr>
+    <tr><td><code>xgui/DrawList.h</code></td><td><code>FillRound</code> / <code>StrokeRound</code> / <code>Text</code> / <code>Shadow</code> / <code>Circle</code> / <code>Arc</code> / <code>Line</code> / <code>Underline</code> / <code>Bitmap</code> / <code>PushClip</code> / <code>PushRotate</code> / <code>PushTranslate</code> / <code>Backdrop</code> / <code>Bounds</code></td><td><span data-lang="zh">控件到渲染器的唯一通道</span><span data-lang="en">The only channel from controls to the renderer</span></td></tr>
     <tr><td><code>xgui/Control.h</code></td><td><code>Measure</code> / <code>Arrange</code> / <code>Paint</code> / <code>Style</code> / <code>SetState</code> / <code>TickAnimation</code> / <code>DamageBounds</code> / <code>A11y</code></td><td><span data-lang="zh">控件基类：状态、主题快照、高度过渡</span><span data-lang="en">Control base: state, style snapshot, elevation transition</span></td></tr>
     <tr><td><code>xgui/Theme.h</code></td><td><code>SetNumber</code> / <code>GetColor</code> / <code>LoadXmlFile</code> / <code>ReloadXml</code> / <code>SetDark</code> / <code>Version</code></td><td><span data-lang="zh">三级级联的 token 仓库</span><span data-lang="en">Token store with three-level cascade</span></td></tr>
-    <tr><td><code>xgui/Panel.h</code></td><td>Panel / StackPanel / Grid / WrapPanel / Canvas</td><td><span data-lang="zh">父子布局地基与四个面板</span><span data-lang="en">Layout foundation plus four panels</span></td></tr>
+    <tr><td><code>xgui/Panel.h</code></td><td>Panel / StackPanel / Grid / WrapPanel / Canvas / MasonryPanel / FlexPanel</td><td><span data-lang="zh">父子布局地基与六个面板</span><span data-lang="en">Layout foundation plus six panels</span></td></tr>
     <tr><td><code>xgui/Popup.h</code></td><td>PopupHost / 打开与关闭、锚点换算</td><td><span data-lang="zh">浮层托管：菜单、对话框、提示</span><span data-lang="en">Overlay host: menus, dialogs, tooltips</span></td></tr>
     <tr><td><code>xgui/packs/Fluent2.h</code></td><td><code>ApplyFluent2(Theme&amp;)</code></td><td><span data-lang="zh">一次性写入整套 Fluent 2 预设值</span><span data-lang="en">Writes the whole Fluent 2 preset set</span></td></tr>
     </tbody></table></div>
@@ -110,8 +114,9 @@ cmake --build .build</pre>
     <tbody>
     <tr><td><code>xgui</code></td><td><span data-lang="zh">静态库（<code>-DXGUI_BUILD_SHARED=ON</code> 出 DLL）</span><span data-lang="en">Static library (<code>-DXGUI_BUILD_SHARED=ON</code> for a DLL)</span></td></tr>
     <tr><td><code>xguifluent2</code></td><td><span data-lang="zh">Fluent 2 预设包，独立编译单元</span><span data-lang="en">Fluent 2 preset pack, separate translation unit</span></td></tr>
-    <tr><td><code>XGUIGallery</code></td><td><span data-lang="zh">组件画廊，十页，F1–F10 切页</span><span data-lang="en">Component gallery, ten pages, F1–F10</span></td></tr>
+    <tr><td><code>XGUIGallery</code></td><td><span data-lang="zh">组件画廊，十二页，F1–F10 加 F11 与侧栏切页</span><span data-lang="en">Component gallery, twelve pages, F1–F10 plus F11 and the rail</span></td></tr>
     <tr><td><code>XGUIDemo</code></td><td><span data-lang="zh">卡片网格 + 悬停抬升的最小演示</span><span data-lang="en">Minimal demo: card grid with hover lift</span></td></tr>
+    <tr><td><code>XGUISlice</code> / <code>XGUICoreTest</code></td><td><span data-lang="zh">渲染重构期的切片与核心测试：直接起 D3D11 设备画一帧，验证实例批次与材质 pass</span><span data-lang="en">Slices and core tests from the rendering refactor: spin up a D3D11 device, draw a frame and verify the instance batch and material passes</span></td></tr>
     </tbody></table></div>
     <div class="table-wrap">
     <table>
@@ -124,7 +129,7 @@ cmake --build .build</pre>
     <tr><td><code>XGUI_BUILD_DEMO</code></td><td><span data-lang="zh">是否编译两个演示程序</span><span data-lang="en">Whether to build the two demos</span></td></tr>
     <tr><td><code>XGUI_STATIC_RUNTIME</code></td><td><span data-lang="zh">ON 使用 <code>/MT</code></span><span data-lang="en">ON switches to <code>/MT</code></span></td></tr>
     <tr><td><code>XGUI_FLUENT_ICON_DIR</code></td><td><span data-lang="zh">官方图标字体目录；不给则回落 Segoe MDL2 / UI Symbol</span><span data-lang="en">Official icon font directory; falls back to Segoe MDL2 / UI Symbol</span></td></tr>
-    <tr><td><code>target_link_libraries</code></td><td><code>d2d1 d3d11 dxgi dwrite dcomp dwmapi windowscodecs imm32</code></td></tr>
+    <tr><td><code>target_link_libraries</code></td><td><code>d3d11 dxgi dxguid dwrite dcomp dwmapi windowscodecs imm32</code></td></tr>
     </tbody></table></div>
     <h2 id="selfcheck"><span data-lang="zh">自检工具</span><span data-lang="en">Self-check tools</span></h2>
     <p data-lang="zh">这个工程没有单元测试框架，取而代之的是一组「能自己跑、能断言、能出图」的可执行文件，全部不创建窗口，CI 或无桌面环境也能跑。改完代码先跑一遍，比肉眼盯窗口快。</p>
@@ -140,7 +145,9 @@ cmake --build .build</pre>
     <tr><td><code>XGUIDamageCheck</code></td><td><span data-lang="zh">逐帧比对局部重绘与整帧重绘，逐像素必须一致</span><span data-lang="en">Compares partial vs full repaints per frame, pixel-exact</span></td></tr>
     <tr><td><code>XGUIThemeCheck</code></td><td><span data-lang="zh">35 项断言：级联优先级、xml 覆盖、代码压制告警、热重载、坏 token 隔离</span><span data-lang="en">35 assertions: cascade order, xml override, code shadowing warnings, hot reload, bad-token isolation</span></td></tr>
     <tr><td><code>XGUISectionProbe</code></td><td><span data-lang="zh">离屏 40 段，验证虚拟化实例数恒定为视口容量、锚点换算正确</span><span data-lang="en">40 off-screen sections verifying instance count equals viewport capacity and anchor maths</span></td></tr>
-    <tr><td><code>XGUILayoutCheck</code></td><td><span data-lang="zh">45 条布局断言：StackPanel / Grid 轨道与跨列 / WrapPanel 换行 / Canvas 原点 / 嵌套坐标</span><span data-lang="en">45 layout assertions across StackPanel, Grid tracks and spans, WrapPanel wrapping, Canvas origin, nested coordinates</span></td></tr>
+    <tr><td><code>XGUILayoutCheck</code></td><td><span data-lang="zh">71 条布局断言：StackPanel / Grid 轨道与跨列 / WrapPanel 换行 / Canvas 原点 / Flex 居中·grow·换行 / Masonry 最矮列 / 嵌套坐标</span><span data-lang="en">71 layout assertions across StackPanel, Grid tracks and spans, WrapPanel wrapping, Canvas origin, Flex centring/grow/wrap, Masonry shortest column and nested coordinates</span></td></tr>
+    <tr><td><code>XGUIStructureCheck</code></td><td><span data-lang="zh">41 条结构断言：Expander 折叠高度与顶开兄弟、BreadcrumbBar 折叠不越界、SelectorBar 胶囊落位、禁用不接指针</span><span data-lang="en">41 structural assertions: Expander collapse height and sibling push, BreadcrumbBar overflow, SelectorBar capsule placement, disabled controls ignoring pointers</span></td></tr>
+    <tr><td><code>XGUIBtnProbe</code></td><td><span data-lang="zh">按钮文本适配与字号随高度缩放的取样探针</span><span data-lang="en">Samples button text fitting with font size scaled by height</span></td></tr>
     <tr><td><code>XGUIAccent</code></td><td><span data-lang="zh">主色派生副色并标注 WCAG 对比度（<code>--xml</code> / <code>--dark</code> / <code>--code</code> 三种输出）</span><span data-lang="en">Derives accents from a base colour and reports WCAG contrast (<code>--xml</code> / <code>--dark</code> / <code>--code</code>)</span></td></tr>
     </tbody></table></div>
     <pre data-file="powershell">$env:XGUI_SHOT_PAGE='2'; $env:XGUI_SHOT_HIDDEN='1'; $env:XGUI_SHOT_BENCH='200'
@@ -149,16 +156,16 @@ $env:XGUI_SHOT_BENCH_FILE='.build\bench.txt'
 # page=2 controls=4 frames=200 avg=4.1ms worst=18.8ms draw=3.1ms build=1.1ms</pre>
     <h2 id="limits"><span data-lang="zh">已知边界</span><span data-lang="en">Known limits</span></h2>
     <ul>
-    <li data-lang="zh"><strong>布局只做到一维和行列</strong>：RelativePanel、Viewbox、VariableSizedWrapGrid 未做；子控件没有通用对齐属性，只有 Grid 的 <code>SetCellStretch</code>。</li>
-        <li data-lang="en"><strong>Layout is one-dimensional plus rows/columns</strong>: RelativePanel, Viewbox and VariableSizedWrapGrid are missing; children have no generic alignment, only Grid’s <code>SetCellStretch</code>.</li>
+    <li data-lang="zh"><strong>布局只做到一维和行列</strong>：RelativePanel、Viewbox、VariableSizedWrapGrid 未做；子控件没有通用对齐属性，只有 Grid 的 <code>SetCellStretch</code> 与 Flex 的 <code>SetAlign</code>；Flex 没有 shrink。</li>
+        <li data-lang="en"><strong>Layout is one-dimensional plus rows/columns</strong>: RelativePanel, Viewbox and VariableSizedWrapGrid are missing; children have no generic alignment, only Grid’s <code>SetCellStretch</code> and Flex’s <code>SetAlign</code>; Flex has no shrink.</li>
     <li data-lang="zh"><strong>无障碍只有元数据</strong>（role / name / value / state / rect），UIA Provider 还没接。</li>
         <li data-lang="en"><strong>Accessibility is metadata only</strong> (role / name / value / state / rect); the UIA provider is not wired.</li>
-    <li data-lang="zh"><strong>TabView / TreeView / CommandBar / GridView / FlipView 未做</strong>——清单里标「待做」的就是真的没有。</li>
-        <li data-lang="en"><strong>TabView / TreeView / CommandBar / GridView / FlipView do not exist</strong> — “to do” in the list means missing.</li>
+    <li data-lang="zh"><strong>TreeView / CommandBar / GridView / FlipView 未做</strong>——清单里标「待做」的就是真的没有。TabView、MenuBar、CommandBarFlyout、TitleBar 已在 12 月补上。</li>
+        <li data-lang="en"><strong>TreeView / CommandBar / GridView / FlipView do not exist</strong> — “to do” in the list means missing. TabView, MenuBar, CommandBarFlyout and TitleBar all landed in December.</li>
     <li data-lang="zh"><strong>TextBlock 只有单行省略</strong>，多行 <code>maxLines</code> 截断没做；Image 没有 NineGrid。</li>
         <li data-lang="en"><strong>TextBlock only ellipsises a single line</strong>; multi-line <code>maxLines</code> truncation and Image NineGrid are absent.</li>
-    <li data-lang="zh"><strong>浮层阴影是八层同心圆角自绘</strong>：1:1 下够用，放大三倍能看出台阶。</li>
-        <li data-lang="en"><strong>Popup shadows are eight concentric rounded layers</strong>: fine at 1:1, visibly stepped at 3×.</li>
+    <li data-lang="zh"><strong>BreadcrumbBar 折叠只是 <code>…</code> 标记</strong>，没有点省略号弹出被折叠项的浮层；Expander 的高度动画要求父容器是 <code>Panel</code>。</li>
+        <li data-lang="en"><strong>BreadcrumbBar collapse is just an ellipsis</strong>, with no flyout listing the hidden items; Expander’s height animation requires a <code>Panel</code> parent.</li>
     </ul>
     <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
     <ul>

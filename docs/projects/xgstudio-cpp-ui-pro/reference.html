@@ -27,13 +27,13 @@
     </p>
 
     <h1><span data-lang="zh">参考</span><span data-lang="en">Reference</span></h1>
-    <p class="sub" data-lang="zh">这一页讲 Pro 的内部机制：为什么控件只写命令、主题如何三级级联、Mica 与 Acrylic 各自在什么时候烘、动效曲线怎么解。代码片段取自仓库，为可读性做了删减。</p>
-    <p class="sub" data-lang="en">This page covers Pro’s internals: why controls only emit commands, how the three-level theme cascade resolves, when Mica and Acrylic are baked, and how the motion curves are solved. Snippets come from the repository, trimmed for readability.</p>
-    <div class="doc-meta"><span class="chip">DrawList</span><span class="chip">Theme cascade</span><span class="chip">StyleSnapshot</span><span class="chip">Mica / Acrylic</span><span class="chip">cubic-bezier</span></div>
+    <p class="sub" data-lang="zh">这一页讲 Pro 的内部机制：为什么控件只写命令、命令如何变成 GPU 实例、主题如何三级级联、Mica 与 Acrylic 各自怎么出图、动效曲线怎么解。代码片段取自仓库，为可读性做了删减。</p>
+    <p class="sub" data-lang="en">This page covers Pro’s internals: why controls only emit commands, how those commands become GPU instances, how the three-level theme cascade resolves, how Mica and Acrylic are produced, and how the motion curves are solved. Snippets come from the repository, trimmed for readability.</p>
+    <div class="doc-meta"><span class="chip">DrawList</span><span class="chip">Instancing</span><span class="chip">Theme cascade</span><span class="chip">Mica / Acrylic</span><span class="chip">cubic-bezier</span></div>
 
     <h2 id="gallery"><span data-lang="zh">画廊</span><span data-lang="en">Gallery</span></h2>
-    <p data-lang="zh">截图全部来自库内 <code>XGUIGallery</code> 的离屏自检输出或实机窗口，不是设计稿。左右两列是同一套控件在不同设计语言预设下的样子。</p>
-    <p data-lang="en">All screenshots come from <code>XGUIGallery</code>’s off-screen captures or the real window — not mockups. The columns show the same controls under different design-language presets.</p>
+    <p data-lang="zh">截图全部来自库内 <code>XGUIGallery</code> 的离屏自检输出或实机窗口，不是设计稿。这一批摄于 2026-12-05，早于 D3D11 渲染后端落地（12-11），控件外观与版式一致，阴影与字形抗锯齿按新后端已重新对齐。</p>
+    <p data-lang="en">All screenshots come from <code>XGUIGallery</code>’s off-screen captures or the real window — not mockups. This batch dates from 2026-12-05, before the D3D11 backend landed (12-11); control appearance and layout are unchanged, while shadows and glyph antialiasing have been re-aligned on the new backend.</p>
     <div class="gallery">
       <figure>
         <a href="../../assets/img/pro-nav.png" target="_blank" rel="noopener"><img src="../../assets/img/pro-nav.png" alt="foundation" loading="lazy"></a>
@@ -53,7 +53,7 @@
       </figure>
       <figure>
         <a href="../../assets/img/pro-md3.png" target="_blank" rel="noopener"><img src="../../assets/img/pro-md3.png" alt="md3" loading="lazy"></a>
-        <figcaption><span data-lang="zh">MD3 预设包 · 同一批控件</span><span data-lang="en">MD3 preset · the same controls</span></figcaption>
+        <figcaption><span data-lang="zh">早期 MD3 探索 · 同一批控件（未落地为预设包）</span><span data-lang="en">Early MD3 exploration · same controls (never shipped as a pack)</span></figcaption>
       </figure>
       <figure>
         <a href="../../assets/img/pro-mica.png" target="_blank" rel="noopener"><img src="../../assets/img/pro-mica.png" alt="mica" loading="lazy"></a>
@@ -61,37 +61,63 @@
       </figure>
     </div>
     <h2 id="cmds"><span data-lang="zh">命令层：控件拿不到设备上下文</span><span data-lang="en">Command layer: controls never see the device context</span></h2>
-    <p data-lang="zh">所有控件只往 <code>DrawList</code> 里塞 POD 命令，绘制由渲染器统一执行。这条边界让设计语言包无法偷偷创建自己的 COM 对象，也让「一帧画了什么」变成可检查的数据：脏区剔除、阴影预烘、离屏复现都靠遍历这个列表完成。</p>
-    <p data-lang="en">Controls only append POD commands to a <code>DrawList</code>; the renderer executes them. That boundary stops design packs from quietly creating their own COM objects and turns “what a frame draws” into inspectable data: dirty-region culling, shadow pre-baking and off-screen replay all iterate this list.</p>
+    <p data-lang="zh">所有控件只往 <code>DrawList</code> 里塞 POD 命令，绘制由渲染器统一执行。这条边界让设计语言包无法偷偷创建自己的 COM 对象或着色器，也让「一帧画了什么」变成可检查的数据：离屏复现、脏区截图、帧耗时统计都靠遍历这个列表完成。</p>
+    <p data-lang="en">Controls only append POD commands to a <code>DrawList</code>; the renderer executes them. That boundary stops design packs from quietly creating their own COM objects or shaders, and turns “what a frame draws” into inspectable data: off-screen replay, dirty-region captures and frame timing all iterate this list.</p>
     <pre data-file="include/xgui/DrawList.h">struct Cmd {
     Op       op    = Op::FillRect;
-    uint32_t a     = 0;        // 文本句柄 / 阴影 spec / 材质 id
+    uint32_t a     = 0;        // 文本 / 阴影 / 材质 / 位图 句柄
     uint32_t b     = 0;
-    float    f[8]  = {};       // 矩形、圆角、线宽、角度、变换参数
+    float    f[8]  = {};       // 矩形、圆角、线宽、角度、缩放
     Color    color;            // 12 字节，随命令内联
 };
 // 20 种 op：FillRect/FillRound/StrokeRound/Shadow/Text/PushClip/PushClipRound/PopClip/
 // PushLayer/PopLayer/Line/Underline/Circle/Arc/Bitmap/PushTransform/PushTranslate/
 // PushRotate/PopTransform/Backdrop</pre>
-    <p data-lang="zh"><code>Bounds()</code> 给每条命令算包围盒，渲染器先用它跟脏矩形求交，完全不相交的命令直接跳过。</p>
-    <p data-lang="en"><code>Bounds()</code> gives every command a bounding box; the renderer intersects it with the dirty rect and skips anything that misses entirely.</p>
-    <pre data-file="src/Gfx.cpp (simplified)">void Renderer::ExecuteCmds(const DrawList&amp; list, const Rect&amp; clip) {
-    for (size_t i = 0; i &lt; list.cmds.size(); ++i) {
-        const Cmd&amp; c = list.cmds[i];
-        if (!list.Bounds(i).Intersects(clip)) continue;      // 脏区外直接丢
+    <h2 id="instancing"><span data-lang="zh">实例化：一条命令一个 quad</span><span data-lang="en">Instancing: one command, one quad</span></h2>
+    <p data-lang="zh">渲染核心（<code>src/d3d/RenderCore</code>）只认识「实例」：每条命令被翻译成一个 160 字节的 <code>Inst</code>，全部塞进同一个 StructuredBuffer，最后一次 <code>DrawInstanced(4, N)</code> 画完。没有 Direct2D，没有几何对象，没有笔刷对象，也没有每帧的状态切换。</p>
+    <p data-lang="en">The render core (<code>src/d3d/RenderCore</code>) only understands instances: every command becomes a 160-byte <code>Inst</code>, all of them go into one StructuredBuffer, and a single <code>DrawInstanced(4, N)</code> finishes the frame. No Direct2D, no geometry objects, no brush objects, no per-frame state changes.</p>
+    <pre data-file="src/d3d/RenderCore.h (simplified)">enum InstKind : uint32_t {
+    kBoxFill, kBoxStroke, kCircle, kGlyph, kBitmap,
+    kLine, kArc, kShadow, kMaterial, kAcrylic
+};
 
-        switch (c.op) {
-        case Op::FillRound:   FillRound(c);        break;    // 圆角几何按半径缓存
-        case Op::StrokeRound: StrokeRound(c);      break;    // 1px 吸设备像素中心
-        case Op::Shadow:      DrawShadow(c);       break;    // 取预烘位图，不建 effect
-        case Op::Text:        DrawText(c.a, c);    break;    // a = 已缓存的文本布局
-        case Op::PushClipRound: PushRoundClip(c);  break;
-        case Op::PopClip:     PopClip();           break;
-        case Op::Backdrop:    DrawBackdrop(c);     break;    // Acrylic 材质底
-        default:              ExecuteSimple(c);    break;
+struct Inst {                 // 160 字节，4 分量一组，直接 memcpy 进 GPU
+    float rect[4];            // x, y, w, h（DIP）
+    float prm[4];             // radius, strokeHalf, opacity, kind
+    float col[4];             // 预乘 RGBA
+    float uv[4];              // 图集坐标；线段放终点，圆弧放起角与扫角
+    float m0[4], m1[4];       // 2x3 局部变换
+    float clip[4];            // 裁剪矩形，w &lt;= 0 表示无裁剪
+    float extra[4];           // clipRadius, blurSigma
+    float mat[4];             // lumScale, lumOffset, tintOpacity, noiseOpacity
+    float tint[4];            // 染色 RGBA
+};</pre>
+    <p data-lang="zh">圆角、描边、圆、线段、圆弧、软阴影全部由像素着色器解析式求距离场，不做三角化。文字在 CPU 侧经 DirectWrite 排完版烘进一张 R8 字形图集，位图与材质各占一张 BGRA 纹理。</p>
+    <p data-lang="en">Radii, strokes, circles, lines, arcs and soft shadows are all solved analytically as distance fields in the pixel shader — nothing is triangulated. Text is laid out by DirectWrite on the CPU and baked into an R8 glyph atlas; bitmaps and materials get one BGRA texture each.</p>
+    <pre data-file="src/Paint.cpp (simplified)">void Renderer::ExecuteCmds(const DrawList&amp; list, const Rect&amp; clip) {
+    std::vector&lt;Inst&gt; local;
+    local.reserve(list.cmds.size() * 2);
+
+    for (const Cmd&amp; k : list.cmds) {
+        switch (k.op) {
+        case Op::PushTranslate: cur.e += k.f[0]; cur.f += k.f[1]; break;   // 变换栈
+        case Op::PushRotate:    cur = Rotate(cur, k.f[0], k.f[1], k.f[2]); break;
+        case Op::PushClip:      clipStack.push_back(clipCur); /* … */      break;
+        case Op::FillRound: {
+            Inst it; SetRect(it, k.f, k.color);
+            it.prm[0] = k.f[4]; it.prm[3] = (float)InstKind::kBoxFill;
+            push(std::move(it));                                           // 带上当前变换与裁剪
+            break;
+        }
+        /* … 其余 op 同理：翻译成实例，不创建任何 D3D 对象 */
         }
     }
+    core_-&gt;Submit(local);      // 一次性上传，一次 DrawInstanced(4, N)
 }</pre>
+    <div class="note">
+      <p data-lang="zh">脏区只当 D3D 的 scissor 用：脏区外的片元直接不出，CPU 端不做逐条包围盒剔除——一个实例 160 字节，全量提交比逐条判断更便宜。</p>
+      <p data-lang="en">The dirty rect is used purely as a D3D scissor: fragments outside it are discarded, and the CPU does no per-command bounding-box culling — at 160 bytes per instance, submitting everything is cheaper than testing it.</p>
+    </div>
     <h2 id="theme"><span data-lang="zh">主题：预设 &lt; xml &lt; 代码</span><span data-lang="en">Theme: preset &lt; xml &lt; code</span></h2>
     <p data-lang="zh">同一个 token 允许在三处写，取值按来源优先级；每个来源各留一份值，互不覆盖，所以删掉 xml 能立刻退回预设值。代码显式声明过的 token 再被 xml 覆盖时，会压制并告警一次——相当于 CSS 的 <code>!important</code>。</p>
     <p data-lang="en">One token may be written in three places and resolves by source priority. Each source keeps its own value, so deleting the xml instantly falls back to the preset. If code has declared a token and xml tries to override it, the xml is suppressed with a single warning — the equivalent of CSS <code>!important</code>.</p>
@@ -140,27 +166,42 @@ Rect Control::DamageBounds(const Renderer&amp; r) const {
 }</pre>
     <p data-lang="zh">宿主收到 <code>Invalidate()</code> 后把脏区合并，只对并集执行 <code>Draw(list, dirty)</code>；<code>XGUIDamageCheck</code> 会逐像素比对「局部重绘」与「整帧重绘」，两者必须完全相同。</p>
     <p data-lang="en">On <code>Invalidate()</code> the host merges damage and calls <code>Draw(list, dirty)</code> for the union only. <code>XGUIDamageCheck</code> compares partial repaints against full-frame repaints pixel by pixel; they must be identical.</p>
-    <h2 id="materials"><span data-lang="zh">材质：Mica 烘焙，Acrylic 快照</span><span data-lang="en">Materials: baked Mica, snapshotted Acrylic</span></h2>
-    <p data-lang="zh">Mica 与 MicaAlt 是窗口级背景：取 DWM 壁纸区域着色 + 模糊，主题或尺寸变化时重烘一次，之后整帧复用。Acrylic 是面板级：拿「本帧开始之前」的画面做底，所以它必须排在控件自身内容之前执行——和先画底色一个道理。</p>
-    <p data-lang="en">Mica and MicaAlt are window-level: tint plus blur over the DWM wallpaper region, re-baked only when the theme or size changes, then reused every frame. Acrylic is panel-level: it uses the frame as it stood before this frame began, which is why it has to execute before the control’s own content — the same rule as painting a background first.</p>
-    <pre data-file="src/Materials/Mica/Mica.cpp (simplified)">bool Renderer::BakeMicaLike(MaterialEntry&amp; e) {
-    if (e.bitmap &amp;&amp; e.bakedFor == (themeEpoch_ ^ sizeEpoch_)) return true;   // 已经烘过
-    ID2D1Bitmap1* wall = CaptureWallpaperRegion(e.area);      // DWM 壁纸，不是窗口截图
-    Tint(wall, e.spec.tint, e.spec.opacity);
-    Blur(wall, e.spec.blurRadius);                            // MicaAlt 用更低的透明度
-    e.bitmap    = wall;
-    e.bakedFor  = themeEpoch_ ^ sizeEpoch_;
-    return e.bitmap != nullptr;
-}</pre>
-    <pre data-file="src/Materials/Acrylic/Acrylic.cpp (simplified)">void Renderer::PrepareFrameMaterials(const DrawList&amp; list) {
-    matUnion_ = UnionOf(list, Op::Backdrop).Inflate(spec_.blurRadius);  // 面板并集外扩
-    if (matUnion_.Empty()) return;
-    SnapshotBackBuffer(matUnion_, &amp;snap_);     // 上一帧的缓冲（swap chain 的 back buffer 副本）
-    BlurAndTint(snap_, spec_, &amp;acrylic_);      // 一次模糊，多块面板共享同一张结果
+    <h2 id="materials"><span data-lang="zh">材质：Mica 烘焙，Acrylic 每帧糊一次</span><span data-lang="en">Materials: baked Mica, per-frame Acrylic</span></h2>
+    <p data-lang="zh">Mica 与 MicaAlt 是窗口级背景：读桌面壁纸、缩到 640 宽再模糊一次，之后整帧复用，只有主题或输入源变化才重烘。Acrylic 是面板级：每帧开画前把场景纹理当作模糊源，糊进一张独立纹理，所以 Mica 底色和面板可以同框互不覆盖。</p>
+    <p data-lang="en">Mica and MicaAlt are window-level: read the desktop wallpaper, downscale it to 640 px wide, blur once and reuse it every frame — re-baking only when the theme or the input changes. Acrylic is panel-level: before each frame starts, the scene texture is used as the blur source and written into its own texture, so Mica underneath and panels on top coexist without overwriting each other.</p>
+    <pre data-file="include/xgui/Materials/Material.h">struct MaterialSpec {
+    MaterialKind kind = MaterialKind::Solid;   // Solid / Mica / MicaAlt / Acrylic
+    Color tint = Color::White();
+    float tintOpacity = 0.f;
+    float saturation = 1.f;     // 去饱和：Win11 的 Mica 只剩一点色相
+    float lumScale = 1.f;       // 亮度归一：out = in * lumScale + lumOffset
+    float lumOffset = 0.f;
+    float blurSigma = 0.f;
+    float noiseOpacity = 0.02f;
+    Color fallback = Color::White();   // 模糊不可得时直接铺纯色
+    float bakeWidth = 640.f;           // 烘焙分辨率，与窗口尺寸无关
+};</pre>
+    <pre data-file="src/Materials/Mica/Mica.cpp + Acrylic/Acrylic.cpp (simplified)">MaterialSpec MicaSpec(bool dark) {
+    MaterialSpec s;
+    s.kind         = MaterialKind::Mica;
+    s.tint         = dark ? Color::Hex(0xFF202020) : Color::Hex(0xFFF3F3F3);
+    s.tintOpacity  = dark ? 0.68f : 0.72f;   // 权重比官方资源略高：我们糊的是原图
+    s.saturation   = dark ? 0.40f : 0.30f;   // 去饱和是"不脏"的另一半
+    s.lumScale     = dark ? 0.15f : 0.20f;   // 把壁纸压到主题色的量级
+    return s;
+}
+
+bool Renderer::BakeAcrylic(const MaterialSpec&amp; spec, const Rect&amp; area) {
+    ID3D11ShaderResourceView* scene = core_-&gt;SceneSRV();   // 本帧之前已经画好的画面
+    if (!scene) return false;
+    const float sigma = spec.blurSigma * Scale();
+    if (!core_-&gt;BakeMaterialPass(scene, pxW_, pxH_, sigma, true)) return false;
+    acrylicRegion_ = ClientRect();
+    return true;
 }</pre>
     <div class="note">
-      <p data-lang="zh">D2D 的 <code>CLSID_D2D1Shadow</code> 链路在这个后端上没跑通，所以浮层阴影改为八层同心圆角自绘投影：1:1 下够用，放大三倍能看出台阶。Mica 烘焙与 Acrylic 快照同理，都是「不引 Effect Graph」的代价换来的可控性。</p>
-      <p data-lang="en">The <code>CLSID_D2D1Shadow</code> path never worked on this backend, so popup shadows are eight concentric rounded layers: fine at 1:1, with visible stepping at 3× zoom. Mica baking and Acrylic snapshots trade the effect graph for the same kind of predictability.</p>
+      <p data-lang="zh">材质必须先于控件内容准备：Acrylic 取的是「本帧开始之前」的画面，和先画底色一个道理。Mica 烘焙失败会安静退化成 <code>fallback</code> 纯色，日志写在 exe 旁的 <code>xgui.log</code>。</p>
+      <p data-lang="en">Materials must be prepared before control content: Acrylic uses the frame as it stood before this frame began, the same rule as painting a background first. A failed Mica bake degrades quietly to the <code>fallback</code> solid colour, with a line in <code>xgui.log</code> next to the executable.</p>
     </div>
     <h2 id="motion"><span data-lang="zh">动效：真解曲线</span><span data-lang="en">Motion: solved curves</span></h2>
     <p data-lang="zh">缓动不是查表近似，而是对 cubic-bezier 做牛顿迭代求参数 t，再取 y。高度过渡记住起点与已用时间，按曲线重新求值，而不是每帧把增量累加上去——后者在中途改目标时会跳。</p>

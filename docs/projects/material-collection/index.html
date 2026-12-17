@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="Material-Collection · 说明" data-en="Material-Collection · Overview">Material-Collection · 说明</title>
+<meta name="description" content="Material-Collection 项目说明：六类玻璃材质的 D3D11 / WebGL / CSS 三份实现。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>Material-Collection</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">说明</span><span data-lang="en">Overview</span>
+    </p>
+
+    <h1>Material-Collection</h1>
+    <p class="sub" data-lang="zh">把 Windows 11 那一套玻璃材质拆开、逐类复刻：一份 Direct3D 11 窗口程序，一份 WebGL，一份纯 CSS。</p>
+    <p class="sub" data-lang="en">The Windows 11 glass materials, taken apart and rebuilt class by class: one Direct3D 11 window app, one WebGL version and one pure-CSS version.</p>
+    <div class="doc-meta"><span class="chip">Direct3D 11</span><span class="chip">HLSL</span><span class="chip">WebGL 2</span><span class="chip">CSS backdrop-filter</span><span class="chip">MIT</span></div>
+
+    <h2 id="what"><span data-lang="zh">这是什么</span><span data-lang="en">What it is</span></h2>
+    <p data-lang="zh">参数来自 XG STUDIO 早期的 <code>major</code> 工具（一个 C++ / D3D11 的 <code>materialproof</code> 出图器）。这个仓库把它变成可以随手翻看、随手对照的材质样本集：<strong>同一套数值、同一套混合链，写成三种实现</strong>，彼此可以逐页比对。</p>
+    <p data-lang="en">The numbers come from XG STUDIO’s earlier <code>major</code> tool, a C++/D3D11 <code>materialproof</code> renderer. This repository turns it into a browsable, comparable sample set: <strong>one set of numbers and one blend chain, written three times</strong>, so each page can be checked against the others.</p>
+
+    <div class="cards">
+      <div class="card"><b>Direct3D 11</b><p data-lang="zh">原生窗口程序 <code>MaterialCollection.exe</code>，左右键翻材质，<code>--offscreen</code> 出图，与源工程同构。</p><p data-lang="en">A native <code>MaterialCollection.exe</code>: arrow keys cycle materials, <code>--offscreen</code> renders to PNG, structurally identical to the original.</p></div>
+      <div class="card"><b>WebGL</b><p data-lang="zh">静态页面，半分辨率 13-tap 模糊 + SDF 圆角合成，逻辑与 shader 一致。</p><p data-lang="en">Static pages: half-resolution 13-tap blur plus SDF rounded-rect compositing, matching the shader.</p></div>
+      <div class="card"><b>CSS</b><p data-lang="zh"><code>backdrop-filter</code> 承担模糊与饱和，色染、提亮、颗粒、描边各一层，纯 HTML 双击即开。</p><p data-lang="en"><code>backdrop-filter</code> does the blur and saturation; tint, luminance, grain and stroke each get a layer. Pure HTML, double-click to open.</p></div>
+    </div>
+
+    <h2 id="classes"><span data-lang="zh">六类材质</span><span data-lang="en">Six material classes</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th><span data-lang="zh">分类</span><span data-lang="en">Class</span></th><th><span data-lang="zh">材质</span><span data-lang="en">Materials</span></th><th><span data-lang="zh">特征</span><span data-lang="en">Character</span></th></tr></thead>
+    <tbody>
+    <tr><td>Opaque</td><td>Solid</td><td><span data-lang="zh">纯表面色，不采样背景</span><span data-lang="en">Flat surface colour, no backdrop sampling</span></td></tr>
+    <tr><td>Overlay</td><td>Smoke</td><td><span data-lang="zh">45% / 55% 黑，压在内容上做遮罩</span><span data-lang="en">45% / 55% black over content as a scrim</span></td></tr>
+    <tr><td>Standard</td><td><span data-lang="zh">超薄 / 薄 / 常规 / 厚 / 超厚</span><span data-lang="en">Ultra-thin / thin / regular / thick / ultra-thick</span></td><td><span data-lang="zh">模糊 + 白覆盖，五档只差半径与覆盖量</span><span data-lang="en">Blur plus a white wash; the five steps differ only in radius and coverage</span></td></tr>
+    <tr><td>Acrylic</td><td>Acrylic</td><td><span data-lang="zh">模糊 + Luminosity + Color + 颗粒</span><span data-lang="en">Blur plus luminosity, colour and grain</span></td></tr>
+    <tr><td>Mica</td><td>Mica / Mica Alt</td><td><span data-lang="zh">同结构，模糊更大、亮度压得更平</span><span data-lang="en">Same chain, larger blur and flatter luminance</span></td></tr>
+    </tbody></table></div>
+
+    <figure class="shot">
+      <img src="../../assets/img/material-gallery.png" alt="Material gallery" loading="lazy">
+      <figcaption><span data-lang="zh">画廊模式（V / 空格）：六类材质一屏对照</span><span data-lang="en">Gallery mode (V / Space): all six classes side by side</span></figcaption>
+    </figure>
+
+    <h2 id="interface"><span data-lang="zh">界面与操作</span><span data-lang="en">Interface and controls</span></h2>
+    <p data-lang="zh">背景是程序化生成的「卷曲缎带」——高饱和、大曲率、明暗跨度大，用来把材质的模糊、提亮和边缘描边都逼出来；按 B 切到「测试卡」，则是规整的色块与刻度，方便看色偏与颗粒。浅色 / 深色各一套参数，T 键切换。</p>
+    <p data-lang="en">The backdrop is a procedurally generated curled ribbon — high saturation, strong curvature, wide luminance range — which forces the blur, lift and edge stroke of each material into view. B switches to a test card of regular patches and ticks for judging colour shift and grain. Light and dark each have their own values; T toggles them.</p>
+
+    <div class="gallery">
+      <figure>
+        <img src="../../assets/img/material-acrylic.png" alt="Acrylic" loading="lazy">
+        <figcaption>Acrylic</figcaption>
+      </figure>
+      <figure>
+        <img src="../../assets/img/material-mica.png" alt="Mica" loading="lazy">
+        <figcaption>Mica</figcaption>
+      </figure>
+      <figure>
+        <img src="../../assets/img/material-dark.png" alt="Dark acrylic" loading="lazy">
+        <figcaption><span data-lang="zh">深色主题</span><span data-lang="en">Dark theme</span></figcaption>
+      </figure>
+    </div>
+
+    <figure class="shot">
+      <img src="../../assets/img/material-window.png" alt="MaterialCollection window" loading="lazy">
+      <figcaption><span data-lang="zh">窗口程序：← → 或 1…6 翻材质，Esc 退出</span><span data-lang="en">The window app: ← → or 1…6 cycles materials, Esc quits</span></figcaption>
+    </figure>
+
+    <h2 id="stack"><span data-lang="zh">技术栈</span><span data-lang="en">Stack</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th><span data-lang="zh">实现</span><span data-lang="en">Implementation</span></th><th><span data-lang="zh">技术</span><span data-lang="en">Tech</span></th></tr></thead>
+    <tbody>
+    <tr><td>Direct3D11</td><td><span data-lang="zh">C++17、D3D11、HLSL（运行期编译）、WIC 读壁纸、CMake + VS 2022</span><span data-lang="en">C++17, D3D11, HLSL compiled at runtime, WIC for wallpapers, CMake + VS 2022</span></td></tr>
+    <tr><td>WebGL</td><td><span data-lang="zh">WebGL 2、原生 JS、自建 shader / FBO / 布局公共层</span><span data-lang="en">WebGL 2, plain JS, a shared shader / FBO / layout layer</span></td></tr>
+    <tr><td>CSS</td><td><span data-lang="zh"><code>backdrop-filter: blur() saturate()</code>、多层伪元素、纯静态</span><span data-lang="en"><code>backdrop-filter: blur() saturate()</code>, layered pseudo-elements, fully static</span></td></tr>
+    <tr><td><span data-lang="zh">许可</span><span data-lang="en">License</span></td><td>MIT</td></tr>
+    </tbody></table></div>
+
+    <h2 id="limits"><span data-lang="zh">边界</span><span data-lang="en">Limits</span></h2>
+    <ul>
+      <li data-lang="zh"><code>Direct2D1.1/</code> 与 <code>OpenGL/</code> 只是预留目录，暂无实现；交付的是 D3D11、WebGL、CSS 三份。</li>
+      <li data-lang="en"><code>Direct2D1.1/</code> and <code>OpenGL/</code> are placeholder directories with no implementation; what ships is D3D11, WebGL and CSS.</li>
+      <li data-lang="zh">CSS 版无法对 backdrop 做 <code>SetLum</code>，提亮只能用白色叠加近似，高光与色偏会比 shader 略平。</li>
+      <li data-lang="en">The CSS version cannot run <code>SetLum</code> on the backdrop; it approximates the lift with a white overlay, so highlights and colour shift read flatter than the shader.</li>
+      <li data-lang="zh">这是材质样本，不是可直接嵌入的控件：没有输入处理、没有多窗口、没有 DPI 无关的布局层。</li>
+      <li data-lang="en">This is a material sampler, not an embeddable control: no input handling, no multi-window, no DPI-independent layout layer.</li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

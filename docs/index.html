@@ -20,32 +20,32 @@
     <div class="hero">
       <h1><span data-lang="zh">XG STUDIO 文档中心</span><span data-lang="en">XG STUDIO Documentation</span></h1>
       <p class="lede" data-lang="zh">
-        本仓库收录 XG STUDIO 的官方技术文档：两代 Direct2D 自绘控件库、C++ 公共组件库、Minecraft 启动器，
-        以及 Git 客户端、下载器、文件索引与仓库指标面板等桌面工具。文档中英双语提供，并随各项目版本持续更新。
+        XG STUDIO 的官方技术文档：两代 Windows 自绘控件库、C++ 公共组件库、Web 端的 Fluent 2 控件层，
+        以及启动器、桌面替代层、终端、Git 客户端与若干工具。文档中英双语提供，随各项目源码更新。
       </p>
       <p class="lede" data-lang="en">
-        Official technical documentation for XG STUDIO: two generations of Direct2D control libraries, the reusable C++
-        component library, a Minecraft launcher, and desktop tools covering Git, downloads, file indexing and repository
-        metrics. Every page is available in Chinese and English and is maintained alongside its project.
+        The official technical documentation for XG STUDIO: two generations of Windows control libraries, the reusable
+        C++ component library, a native web control layer for Fluent 2, plus a launcher, a desktop shell, a terminal,
+        a Git client and several tools. Every page is bilingual and kept in step with the source.
       </p>
       <div class="hero-facts">
-        <span><b>9</b><span data-lang="zh">项目文档</span><span data-lang="en">project guides</span></span>
-        <span><b>38</b><span data-lang="zh">自绘控件</span><span data-lang="en">controls</span></span>
-        <span><b>13</b><span data-lang="zh">核心模块</span><span data-lang="en">core modules</span></span>
+        <span><b>12</b><span data-lang="zh">项目文档</span><span data-lang="en">project guides</span></span>
+        <span><b>80+</b><span data-lang="zh">自绘与 Web 控件</span><span data-lang="en">controls, native and web</span></span>
+        <span><b>19</b><span data-lang="zh">核心模块</span><span data-lang="en">core modules</span></span>
         <span><b>2026-12</b><span data-lang="zh">最近更新</span><span data-lang="en">last updated</span></span>
       </div>
     </div>
 
     <h2 id="projects"><span data-lang="zh">项目文档</span><span data-lang="en">Projects</span></h2>
-    <p class="sub" data-lang="zh">九个在维护的项目，内容依据各仓库 README 与源码整理。左侧按项目分组，每个项目分「说明 / 参考 / 开发」三页。</p>
-    <p class="sub" data-lang="en">Nine maintained projects, compiled from each repository's README and source code. The sidebar groups them by project, and each project splits into Overview, Reference and Development.</p>
+    <p class="sub" data-lang="zh">十二个在维护的项目，内容依据各仓库 README 与源码整理。左侧按项目分组，每个项目分「说明 / 参考 / 开发」三页。</p>
+    <p class="sub" data-lang="en">Twelve maintained projects, compiled from each repository’s README and source code. The sidebar groups them by project, and each project splits into Overview, Reference and Development.</p>
 
     <div class="cards">
       <a class="card" href="projects/xgstudio-cpp-ui-pro/index.html">
-        <span class="card-kicker">C++17 · Direct2D 1.1 · Fluent 2 + MD3</span>
+        <span class="card-kicker">C++17 · Direct3D 11 · Fluent 2</span>
         <h3>XGStudio-cpp-UI-Pro</h3>
-        <p data-lang="zh">第二代自绘控件库：核心不含设计值，Fluent 2 / MD3 为可插拔预设，带 Mica / Acrylic 与虚拟化容器。</p>
-        <p data-lang="en">The second-generation control library: a design-value-free core with Fluent 2 / MD3 as pluggable presets, plus Mica / Acrylic and virtualised containers.</p>
+        <p data-lang="zh">第二代自绘控件库：核心不含设计值，渲染走 D3D11 实例批处理，圆角与阴影交给像素着色器，带 Mica / Acrylic。</p>
+        <p data-lang="en">The second-generation control library: a design-value-free core, D3D11 instanced batching, corners and shadows resolved in the pixel shader, plus Mica / Acrylic.</p>
         <span class="card-foot"><span data-lang="zh">阅读文档</span><span data-lang="en">Read the guide</span><span class="arrow">→</span></span>
       </a>
 
@@ -60,8 +60,32 @@
       <a class="card" href="projects/xgstudio-cpp-core/index.html">
         <span class="card-kicker">C++17 · CMake · v1.0.0 Beta</span>
         <h3>XGStudio-cpp-Core</h3>
-        <p data-lang="zh">由 13 个可独立取用模块组成的公共组件库：日志、网络、差量补丁、目录监控、加密等。</p>
-        <p data-lang="en">Thirteen independently usable component modules: logging, networking, binary patching, directory watching, cryptography and more.</p>
+        <p data-lang="zh">19 个可独立取用的公共模块：日志、进程、IPC、钩子、媒体、网络、补丁、监控与加密。</p>
+        <p data-lang="en">Nineteen independently usable modules: logging, processes, IPC, hooks, media, networking, patching, watching and cryptography.</p>
+        <span class="card-foot"><span data-lang="zh">阅读文档</span><span data-lang="en">Read the guide</span><span class="arrow">→</span></span>
+      </a>
+
+      <a class="card" href="projects/fluent-core/index.html">
+        <span class="card-kicker">TypeScript 5.7 · MIT · 零依赖</span>
+        <h3>fluent-core</h3>
+        <p data-lang="zh">Fluent 2 的原生 TS 控件层：37 个控件、三档尺寸、受控 API，不绑框架，按子路径取用。</p>
+        <p data-lang="en">A native TypeScript control layer for Fluent 2: 37 controls, three sizes, a controlled API, framework-agnostic, imported per subpath.</p>
+        <span class="card-foot"><span data-lang="zh">阅读文档</span><span data-lang="en">Read the guide</span><span class="arrow">→</span></span>
+      </a>
+
+      <a class="card" href="projects/visual-desktop/index.html">
+        <span class="card-kicker">C++17 · D3D11 · Wails</span>
+        <h3>Visual Desktop</h3>
+        <p data-lang="zh">Windows 桌面层替代品：D3D11 画壁纸与图标磁贴，自由网格、横向分页、主题提色，一期只做桌面层。</p>
+        <p data-lang="en">A replacement desktop layer for Windows: D3D11 paints wallpaper and tiles, with a free grid, horizontal paging and theme extraction. Phase one is the desktop only.</p>
+        <span class="card-foot"><span data-lang="zh">阅读文档</span><span data-lang="en">Read the guide</span><span class="arrow">→</span></span>
+      </a>
+
+      <a class="card" href="projects/material-collection/index.html">
+        <span class="card-kicker">D3D11 · WebGL 2 · CSS · MIT</span>
+        <h3>Material-Collection</h3>
+        <p data-lang="zh">把 Windows 11 的玻璃材质拆开复刻：六类材质、三份实现（D3D11 / WebGL / CSS），参数逐项对照。</p>
+        <p data-lang="en">Windows 11 glass materials taken apart: six classes, three implementations (D3D11, WebGL, CSS) with parameters that line up item by item.</p>
         <span class="card-foot"><span data-lang="zh">阅读文档</span><span data-lang="en">Read the guide</span><span class="arrow">→</span></span>
       </a>
 
@@ -82,10 +106,10 @@
       </a>
 
       <a class="card" href="projects/bitflow/index.html">
-        <span class="card-kicker">C++17 · WebView2 · aria2 + XGDL</span>
+        <span class="card-kicker">C++17 · WebView2 · ConPTY · GPL-3.0</span>
         <h3>BitFlow</h3>
-        <p data-lang="zh">双引擎下载器：aria2 默认、XGDL 回退，hash 校验、zip 解压与内置终端都复用 cpp-Core。</p>
-        <p data-lang="en">A two-engine downloader: aria2 by default with XGDL as fallback, reusing cpp-Core for hashing, extraction and its built-in terminal.</p>
+        <p data-lang="zh">Windows 终端：ConPTY 承载会话，页面走 WebView2 桥接，命令表复用 cpp-Core 的文件、哈希、补丁与监视模块。</p>
+        <p data-lang="en">A Windows terminal: ConPTY hosts sessions, a WebView2 bridge carries the page, and its command table reuses cpp-Core for files, hashing, patching and watching.</p>
         <span class="card-foot"><span data-lang="zh">阅读文档</span><span data-lang="en">Read the guide</span><span class="arrow">→</span></span>
       </a>
 

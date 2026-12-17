@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="Visual Desktop · 开发" data-en="Visual Desktop · Development">Visual Desktop · 开发</title>
+<meta name="description" content="Visual Desktop 开发文档：目录、构建、启动器参数、配置字段与离屏出图。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>Visual Desktop</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">开发</span><span data-lang="en">Development</span>
+    </p>
+
+    <h1><span data-lang="zh">开发</span><span data-lang="en">Development</span></h1>
+    <p class="sub" data-lang="zh">三个可执行文件怎么分工、源码怎么分目录、构建要注意什么、配置字段有哪些。</p>
+    <p class="sub" data-lang="en">How the three executables split the work, how the sources are laid out, what the build requires, and the configuration fields.</p>
+    <div class="doc-meta"><span class="chip">CMake</span><span class="chip">VS 2022</span><span class="chip">Wails</span><span class="chip">xgipc</span></div>
+
+    <h2 id="files"><span data-lang="zh">三个可执行文件</span><span data-lang="en">Three executables</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th><span data-lang="zh">路径</span><span data-lang="en">Path</span></th><th><span data-lang="zh">角色</span><span data-lang="en">Role</span></th></tr></thead>
+    <tbody>
+    <tr><td><code>bin\Visual-Desktop.exe</code></td><td><span data-lang="zh">启动器，双击它；负责拉起模块、补 <code>lib</code> 的 DLL 搜索路径、命令行等结果</span><span data-lang="en">The launcher you double-click: starts modules, extends the DLL search path to <code>lib</code>, waits for command-line results</span></td></tr>
+    <tr><td><code>bin\mod\Visual-Desktop\V2D\VisualDesktop.exe</code></td><td><span data-lang="zh">桌面本体，挂在 Progman / WorkerW 上</span><span data-lang="en">The desktop itself, hosted on Progman / WorkerW</span></td></tr>
+    <tr><td><code>bin\mod\Visual-Desktop\VDS\VisualDesktopSettings.exe</code></td><td><span data-lang="zh">设置窗口（Go + Wails）</span><span data-lang="en">The settings window (Go + Wails)</span></td></tr>
+    <tr><td><code>bin\tools\cfgcli.exe / icondump.exe</code></td><td><span data-lang="zh">开发用体检工具：读写配置、导出图标清单</span><span data-lang="en">Diagnostics: read/write config, dump the icon list</span></td></tr>
+    </tbody></table></div>
+    <p data-lang="zh">不要直接双击 <code>V2D\VisualDesktop.exe</code>——它找不到 <code>lib</code> 里的 Core DLL，会起不来。</p>
+    <p data-lang="en">Do not double-click <code>V2D\VisualDesktop.exe</code> directly — it cannot find the Core DLLs in <code>lib</code> and will fail to start.</p>
+
+    <h2 id="tree"><span data-lang="zh">源码结构</span><span data-lang="en">Source layout</span></h2>
+    <div class="tree-box"><pre>Visual-Desktop/
+├─ CMakeLists.txt                   三个 target：desktop / launcher / vds
+├─ src/
+│  ├─ main.cpp                      桌面本体入口
+│  ├─ app/App.cpp / App.h           窗口、消息循环、配置订阅、命令分发
+│  ├─ desktop/DesktopView.cpp / .h  网格、分页、拖拽、Dock、绘制（72 KB）
+│  ├─ desktop/Folders.cpp / .h      文件夹：收纳、展开、成员读写
+│  ├─ gfx/Gfx.cpp / .h              D3D11 设备与图元、DirectWrite 文字（31 KB）
+│  ├─ core/Settings.cpp / .h        settings.json 读写、主题提色
+│  ├─ platform/Host.cpp             宿主探测：Progman / WorkerW / DefView
+│  └─ launcher/main.cpp             启动器
+├─ wails-app/VDSetting/             设置窗口：Go 后端 + TS/Vite 前端
+├─ third_party/XG-STUDIO/XG-cyhilu/XGStudio-cpp-Core/
+└─ bin/                             产物目录（见上表）</pre></div>
+
+    <h2 id="build"><span data-lang="zh">构建</span><span data-lang="en">Build</span></h2>
+    <pre data-file="powershell">cmake -S . -B .build -G "Visual Studio 17 2022" -A x64
+cmake --build .build --config Release                  # 桌面 + 启动器 + 工具
+cmake --build .build --target vds --config Release      # 设置窗口（需要 Go / Node / gcc）</pre>
+    <p data-lang="zh">产物直接落进 <code>bin\</code>，<code>.build</code> 只是中间目录。Core 以源码形式跟着仓库走（<code>XGCORE_DIR</code> 可改）。<code>-DVD_CORE_SHARED=ON</code> 用 DLL 版 Core（默认），<code>OFF</code> 则静态链成单文件；两者都要求 <strong>/MD</strong> 运行库，分发时带 VC++ 2015–2022 redist。</p>
+    <p data-lang="en">Outputs land in <code>bin\</code>; <code>.build</code> is intermediate only. Core ships in-tree as source (<code>XGCORE_DIR</code> overridable). <code>-DVD_CORE_SHARED=ON</code> links the DLL Core (default), <code>OFF</code> links statically into one file; both require the <strong>/MD</strong> runtime, so ship the VC++ 2015–2022 redist.</p>
+
+    <h2 id="cli"><span data-lang="zh">启动器参数</span><span data-lang="en">Launcher flags</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th><span data-lang="zh">参数</span><span data-lang="en">Flag</span></th><th><span data-lang="zh">作用</span><span data-lang="en">Effect</span></th></tr></thead>
+    <tbody>
+    <tr><td><span data-lang="zh">（无）</span><span data-lang="en">(none)</span></td><td><span data-lang="zh">启动桌面</span><span data-lang="en">Start the desktop</span></td></tr>
+    <tr><td><code>--settings</code></td><td><span data-lang="zh">打开设置窗口</span><span data-lang="en">Open the settings window</span></td></tr>
+    <tr><td><code>--quit</code></td><td><span data-lang="zh">让桌面退出</span><span data-lang="en">Ask the desktop to exit</span></td></tr>
+    <tr><td><code>--snapshot &lt;png&gt;</code></td><td><span data-lang="zh">离屏出图，不挂真实桌面</span><span data-lang="en">Off-screen render, never touches the real desktop</span></td></tr>
+    <tr><td><code>--tool cfgcli get</code></td><td><span data-lang="zh">跑 <code>tools</code> 里的工具并补齐 DLL 路径</span><span data-lang="en">Run a tool from <code>tools</code> with the DLL path fixed up</span></td></tr>
+    </tbody></table></div>
+
+    <h2 id="config"><span data-lang="zh">配置字段</span><span data-lang="en">Configuration fields</span></h2>
+    <p data-lang="zh"><code>%LOCALAPPDATA%\XGSTUDIO\VisualDesktop\settings.json</code>，1 秒内热生效；日志在同目录 <code>logs\visualdesktop.log</code>。</p>
+    <p data-lang="en"><code>%LOCALAPPDATA%\XGSTUDIO\VisualDesktop\settings.json</code>, hot-applied within a second; logs in <code>logs\visualdesktop.log</code> beside it.</p>
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th><span data-lang="zh">字段</span><span data-lang="en">Field</span></th><th><span data-lang="zh">取值</span><span data-lang="en">Values</span></th></tr></thead>
+    <tbody>
+    <tr><td><code>desktop.grid.cols</code> / <code>rows</code></td><td><span data-lang="zh">每页格数 1..16 × 1..10，中间区域等分</span><span data-lang="en">Cells per page 1..16 × 1..10, area divided evenly</span></td></tr>
+    <tr><td><code>desktop.grid.columnMajor</code></td><td><span data-lang="zh">false = 逐行排满再换行；true = 逐列</span><span data-lang="en">false = row-major; true = column-major</span></td></tr>
+    <tr><td><code>desktop.grid.iconSize</code></td><td><span data-lang="zh">24..128，默认 48</span><span data-lang="en">24..128, default 48</span></td></tr>
+    <tr><td><code>desktop.pageCount</code></td><td><span data-lang="zh">至少 1，空页保留</span><span data-lang="en">At least 1; empty pages are kept</span></td></tr>
+    <tr><td><code>desktop.placement[]</code></td><td><span data-lang="zh"><code>{path, page, cell}</code>，拖拽/分页自动写回；未记录的图标启动时填空位</span><span data-lang="en"><code>{path, page, cell}</code>, written back on drag/paging; unrecorded icons fill free cells at start</span></td></tr>
+    <tr><td><code>theme.mode</code></td><td><span data-lang="zh"><code>auto</code> 从壁纸提色 / <code>custom</code> 用 <code>seed</code></span><span data-lang="en"><code>auto</code> from wallpaper / <code>custom</code> from <code>seed</code></span></td></tr>
+    </tbody></table></div>
+
+    <h2 id="rules"><span data-lang="zh">改代码前要守住的两条</span><span data-lang="en">Two rules before touching code</span></h2>
+    <ul>
+      <li data-lang="zh">不隐藏 explorer 的任何窗口：我们只是盖在 WorkerW / Progman 上，进程崩了原生桌面自己回来。</li>
+      <li data-lang="en">Never hide any Explorer window: we only layer on top of WorkerW / Progman, so a crash returns to the native desktop by itself.</li>
+      <li data-lang="zh">不改 Shell 注册项，不动系统壁纸设置——所有状态都在自己的 <code>settings.json</code> 里。</li>
+      <li data-lang="en">Do not touch Shell registry keys or the system wallpaper — all state lives in our own <code>settings.json</code>.</li>
+    </ul>
+
+    <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
+    <ul>
+      <li><a href="index.html"><span data-lang="zh">说明：定位、界面与操作</span><span data-lang="en">Overview: positioning, interface and controls</span></a></li>
+      <li><a href="reference.html"><span data-lang="zh">参考：宿主、网格数学与弹簧</span><span data-lang="en">Reference: host, grid maths and the spring</span></a></li>
+      <li><a href="../xgstudio-cpp-core/index.html"><span data-lang="zh">XGStudio-cpp-Core：这里用到的 8 个模块</span><span data-lang="en">XGStudio-cpp-Core: the eight modules used here</span></a></li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>
