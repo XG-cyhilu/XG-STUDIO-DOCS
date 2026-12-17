@@ -79,15 +79,6 @@
           ]
         },
         {
-          href: 'projects/puzzle-ce/index.html',
-          zh: 'Puzzle CE', en: 'Puzzle CE',
-          children: [
-            { href: 'projects/puzzle-ce/index.html', zh: '说明', en: 'Overview' },
-            { href: 'projects/puzzle-ce/reference.html', zh: '参考', en: 'Reference' },
-            { href: 'projects/puzzle-ce/development.html', zh: '开发', en: 'Development' }
-          ]
-        },
-        {
           href: 'projects/sky-craft-launcher/index.html',
           zh: 'Sky Craft Launcher', en: 'Sky Craft Launcher',
           children: [
