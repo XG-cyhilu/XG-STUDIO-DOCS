@@ -201,12 +201,19 @@
 
   function pages() {
     var out = [];
+    var seen = {};
+    // a parent item points at its own index page, and so does its first child,
+    // so the same URL appears twice in the flattened list; dedupe it, otherwise
+    // the pager of an overview page links back to itself.
     NAV.forEach(function (g) {
       if (g.group.zh === '资源') return;
       g.items.forEach(function (it) {
-        if (it.external) return;
-        out.push(it);
-        (it.children || []).forEach(function (c) { out.push(c); });
+        [it].concat(it.children || []).forEach(function (p) {
+          if (p.external || seen[p.href]) return;
+          seen[p.href] = true;
+          if (p !== it) p._parent = it;
+          out.push(p);
+        });
       });
     });
     return out;
@@ -393,13 +400,14 @@
 
     if (pager) {
       var out = '';
+      var name = function (p) { return p._parent ? L(p._parent) + ' · ' + L(p) : L(p); };
       if (idx > 0) {
         var prev = list[idx - 1];
-        out += '<a href="' + hrefFor(prev.href) + '"><span class="dir">' + L(LABELS.prev) + '</span><span class="name">' + L(prev) + '</span></a>';
+        out += '<a href="' + hrefFor(prev.href) + '"><span class="dir">' + L(LABELS.prev) + '</span><span class="name">' + name(prev) + '</span></a>';
       }
       if (idx !== -1 && idx < list.length - 1) {
         var next = list[idx + 1];
-        out += '<a class="next" href="' + hrefFor(next.href) + '"><span class="dir">' + L(LABELS.next) + '</span><span class="name">' + L(next) + '</span></a>';
+        out += '<a class="next" href="' + hrefFor(next.href) + '"><span class="dir">' + L(LABELS.next) + '</span><span class="name">' + name(next) + '</span></a>';
       }
       pager.innerHTML = out;
     }
