@@ -70,6 +70,42 @@
           ]
         },
         {
+          href: 'projects/puzzle/index.html',
+          zh: 'Minecraft Puzzle', en: 'Minecraft Puzzle',
+          children: [
+            { href: 'projects/puzzle/index.html', zh: '说明', en: 'Overview' },
+            { href: 'projects/puzzle/reference.html', zh: '参考', en: 'Reference' },
+            { href: 'projects/puzzle/development.html', zh: '开发', en: 'Development' }
+          ]
+        },
+        {
+          href: 'projects/puzzle-ce/index.html',
+          zh: 'Puzzle CE', en: 'Puzzle CE',
+          children: [
+            { href: 'projects/puzzle-ce/index.html', zh: '说明', en: 'Overview' },
+            { href: 'projects/puzzle-ce/reference.html', zh: '参考', en: 'Reference' },
+            { href: 'projects/puzzle-ce/development.html', zh: '开发', en: 'Development' }
+          ]
+        },
+        {
+          href: 'projects/sky-craft-launcher/index.html',
+          zh: 'Sky Craft Launcher', en: 'Sky Craft Launcher',
+          children: [
+            { href: 'projects/sky-craft-launcher/index.html', zh: '说明', en: 'Overview' },
+            { href: 'projects/sky-craft-launcher/reference.html', zh: '参考', en: 'Reference' },
+            { href: 'projects/sky-craft-launcher/development.html', zh: '开发', en: 'Development' }
+          ]
+        },
+        {
+          href: 'projects/sky-craft-launcher-ce/index.html',
+          zh: 'Sky Craft Launcher CE', en: 'Sky Craft Launcher CE',
+          children: [
+            { href: 'projects/sky-craft-launcher-ce/index.html', zh: '说明', en: 'Overview' },
+            { href: 'projects/sky-craft-launcher-ce/reference.html', zh: '参考', en: 'Reference' },
+            { href: 'projects/sky-craft-launcher-ce/development.html', zh: '开发', en: 'Development' }
+          ]
+        },
+        {
           href: 'projects/void-craft-launcher/index.html',
           zh: 'Void Craft Launcher', en: 'Void Craft Launcher',
           children: [

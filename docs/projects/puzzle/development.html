@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="Minecraft Puzzle · 开发" data-en="Minecraft Puzzle · Development">Minecraft Puzzle · 开发</title>
+<meta name="description" content="Minecraft Puzzle 开发文档：目录结构、构建、环境变量、PDT 与验证工具。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>Minecraft Puzzle</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">开发</span><span data-lang="en">Development</span>
+    </p>
+
+    <h1><span data-lang="zh">开发</span><span data-lang="en">Development</span></h1>
+    <p class="sub" data-lang="zh">源码怎么分层、脚本怎么跑、环境变量有哪些、验证靠哪几个工具。</p>
+    <p class="sub" data-lang="en">How the sources are layered, how the scripts run, which environment variables exist, and which tools do verification.</p>
+    <div class="doc-meta"><span class="chip">JDK 21</span><span class="chip">bash</span><span class="chip">PDT (Go)</span><span class="chip">RIR</span></div>
+
+    <h2 id="tree"><span data-lang="zh">目录结构</span><span data-lang="en">Repository layout</span></h2>
+    <div class="tree-box"><pre>Puzzle/
+├─ src/main/java/dev/puzzle/
+│  ├─ launch/    Launch（阶段一）、MinecraftInstall、GameRemapper、ProguardToTiny、JarSanitizer
+│  ├─ boot/      Bootstrap（阶段二）、GameClassLoader、DiscoveryLoader、ModLoaderImpl、platform CCL
+│  ├─ kernel/    ClassTransformer、TransformPipeline、Diag（字节码改写流水线）
+│  ├─ adapter/   ModAdapter SPI、AdapterRegistry、nativeformat/、fabric/、neoforge/、forge/
+│  ├─ api/       ModInitializer、Loader、ModInfo、EventBus、Puzzle、GameStartingEvent
+│  ├─ mixin/      自研 Mixin 引擎（有限实现）
+│  ├─ compat/     运行期兼容层（模型旋转、重载监听器、图集源等）
+│  ├─ aw/         Access Widener 解析与应用
+│  ├─ plus/       Puzzle Plus（跨版本 / 扩展能力）
+│  └─ shim/       FabricLoaderShim 等
+├─ src/main/java/net/fabricmc/       Fabric API 兼容 shim
+├─ src/main/resources/assets/puzzle/intermediary-1.21.1-v2.tiny
+├─ fabric-api-shim/ neoforge-shim/ plus-shim/   三方 API 与跨版本 shim
+├─ demo-mod/ demo-mixin/ fabric-demo/ neoforge-demo/   示例模组
+├─ libs/        tiny-remapper、mapping-io、ASM、Gson 等
+├─ tools/
+│  ├─ pdt-go/   PDT（Go 单二进制）：pick / matrix / issues / package / audit / status
+│  ├─ shell/    portable.sh（三平台差异统一处理）
+│  ├─ compat_scan.py、mod_matrix.py、reference_check.py、pick_mods.py
+│  └─ devkit/、autopuzzle/
+├─ matrix/      模组矩阵测试数据（不随仓库分发）
+├─ reference/   RIR 参考镜像
+└─ docs/        架构、兼容性、矩阵、RIR、交接、发布说明</pre></div>
+
+    <h2 id="quickstart"><span data-lang="zh">快速开始</span><span data-lang="en">Quick start</span></h2>
+    <pre data-file="bash">./build.sh
+./puzzle --game-dir run-test --mods run-test/mods --accept-eula -- --nogui</pre>
+    <p data-lang="zh">首次构建需要去混淆后的 1.21.1 游戏 jar；仓库不含游戏本体、模组或测试数据。Windows 上用 Git Bash 跑同一套脚本：</p>
+    <p data-lang="en">The first build needs a deobfuscated 1.21.1 game jar; the repository ships no game, mods or test data. On Windows the same scripts run under Git Bash:</p>
+    <pre data-file="powershell">&amp; 'C:\Program Files\Git\bin\bash.exe' -lc 'cd /d/dev/Project/SodiumMC/Puzzle &amp;&amp; JAVA_HOME=/d/dev/Runtime/Lang/Java/Temurin/21 ./build.sh'</pre>
+
+    <h3 id="client"><span data-lang="zh">客户端与离屏验证</span><span data-lang="en">Client and off-screen verification</span></h3>
+    <pre data-file="bash">./puzzle --target client --game-dir run-client -- --username Dev
+JAVA_TOOL_OPTIONS="-Dpuzzle.offscreen=true" ./puzzle --target client --game-dir run-client -- --username Dev
+./puzzle --jvm-args "-Xmx4G" --game-dir run-test -- --nogui</pre>
+    <p data-lang="zh"><code>-Dpuzzle.offscreen=true</code> 让客户端隐藏窗口跑完整初始化链，配合黄金截图做像素比对（容差 1%），不需要人盯着。</p>
+    <p data-lang="en"><code>-Dpuzzle.offscreen=true</code> runs the full client init chain with a hidden window, feeding golden-screenshot comparison (1% tolerance) so nobody has to sit and watch.</p>
+
+    <h2 id="env"><span data-lang="zh">环境变量</span><span data-lang="en">Environment variables</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th><span data-lang="zh">变量</span><span data-lang="en">Variable</span></th><th><span data-lang="zh">作用</span><span data-lang="en">Purpose</span></th></tr></thead>
+    <tbody>
+    <tr><td><code>JAVA_HOME</code> / <code>PUZZLE_JAVA_HOME</code></td><td><span data-lang="zh">指定 JDK 21+；构建优先用恰好 21</span><span data-lang="en">JDK 21+; the build prefers exactly 21</span></td></tr>
+    <tr><td><code>PUZZLE_JDK_ROOTS</code></td><td><span data-lang="zh">额外的 JDK 扫描根，<code>:</code> 分隔</span><span data-lang="en">Extra JDK scan roots, colon-separated</span></td></tr>
+    <tr><td><code>PUZZLE_META</code></td><td><span data-lang="zh">启动器 meta 目录，默认按平台猜 Modrinth App</span><span data-lang="en">Launcher meta directory; defaults to a per-platform guess at Modrinth App</span></td></tr>
+    <tr><td><code>PUZZLE_VERSION_JSON</code></td><td><span data-lang="zh">meta 下有多个版本时锁定具体 json</span><span data-lang="en">Pin a specific version json when meta holds several</span></td></tr>
+    <tr><td><code>PUZZLE_GAME_DIR</code></td><td><span data-lang="zh">读取 <code>&lt;game-dir&gt;/.puzzle/libraries</code>，默认 <code>run-test</code></span><span data-lang="en">Reads <code>&lt;game-dir&gt;/.puzzle/libraries</code>; default <code>run-test</code></span></td></tr>
+    <tr><td><code>PUZZLE_PYTHON</code></td><td><span data-lang="zh">辅助脚本用的 Python 3（PDT 已改 Go，不再需要）</span><span data-lang="en">Python 3 for helper scripts (PDT is Go now and no longer needs it)</span></td></tr>
+    </tbody></table></div>
+
+    <h2 id="pdt"><span data-lang="zh">开发工具：PDT 与 RIR</span><span data-lang="en">Tooling: PDT and RIR</span></h2>
+    <p data-lang="zh"><code>./pdt</code> 现在指向 <code>tools/pdt-go/</code> 的单二进制：<code>pick</code>（抽选新模组）、<code>matrix</code>（加载矩阵）、<code>issues</code>（问题账本，支持 <code>--log</code> / <code>--dir</code> / <code>--min</code> / <code>--out</code>，把服务端/客户端日志按 P0/P1/P2 分类聚合）、<code>package</code>（发布包）、<code>audit</code>（代码体检）、<code>status</code>（汇总）。</p>
+    <p data-lang="en"><code>./pdt</code> now points at the single binary in <code>tools/pdt-go/</code>: <code>pick</code> (sample new mods), <code>matrix</code> (load matrix), <code>issues</code> (the problem ledger, with <code>--log</code> / <code>--dir</code> / <code>--min</code> / <code>--out</code>, bucketing server and client logs into P0/P1/P2), <code>package</code> (release package), <code>audit</code> (code health check) and <code>status</code> (summary).</p>
+    <p data-lang="zh">RIR 是独立组件，不从 PDT 调用。<code>./check.sh</code> 构建并跑 5 个场景，把日志特征、禁止项、耗时上限、jar 完整性与体积跟 <code>reference/reference.json</code> 逐项比对；再加黄金截图与矩阵场景共 11 项。</p>
+    <p data-lang="en">RIR is a separate component and is not invoked from PDT. <code>./check.sh</code> builds and runs five scenarios, comparing log signatures, forbidden patterns, time ceilings, jar integrity and size against <code>reference/reference.json</code>, plus golden screenshots and matrix scenarios for eleven in total.</p>
+    <pre data-file="bash">./check.sh
+python3 tools/reference_check.py --only network
+python3 tools/reference_check.py --update      # 改动后重建基线
+python3 tools/compat_scan.py "/path/to/mods"   # 离线统计缺失 API 引用
+./pdt issues --dir matrix/logs --min P1</pre>
+
+    <h2 id="mods"><span data-lang="zh">写一个原生模组</span><span data-lang="en">Writing a native mod</span></h2>
+    <pre data-file="META-INF/puzzle.mod.json">{
+  "id": "demo",
+  "version": "1.0.0",
+  "name": "Puzzle Demo",
+  "entrypoints": { "main": ["dev.puzzle.demo.DemoMod"] },
+  "depends": { "puzzle": "&gt;=0.1.0" }
+}</pre>
+    <pre data-file="DemoMod.java">public final class DemoMod implements ModInitializer {
+    @Override public void onInitialize() {
+        Loader loader = Puzzle.getLoader();
+        loader.log("hello from " + loader.mods().size() + " mod(s)");
+        loader.events().register(GameStartingEvent.class,
+                e -&gt; loader.log("starting " + e.mainClass()));
+    }
+}</pre>
+    <p data-lang="zh">Fabric / NeoForge 模组不需要改任何东西，直接放进 <code>mods/</code>。Forge 目前只识别、不加载。</p>
+    <p data-lang="en">Fabric and NeoForge mods need no changes — drop them into <code>mods/</code>. Forge is detected but not loaded.</p>
+
+    <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
+    <ul>
+      <li><a href="index.html"><span data-lang="zh">说明：定位与实测现状</span><span data-lang="en">Overview: positioning and measured status</span></a></li>
+      <li><a href="reference.html"><span data-lang="zh">参考：两阶段启动、类加载、重映射</span><span data-lang="en">Reference: two-phase boot, class loading, remapping</span></a></li>
+      <li><a href="../puzzle-ce/index.html"><span data-lang="zh">Puzzle CE：向本仓库提 PR 所用的分支仓库</span><span data-lang="en">Puzzle CE: the fork used to send PRs to this repository</span></a></li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

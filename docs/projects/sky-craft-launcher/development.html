@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="Sky Craft Launcher · 开发" data-en="Sky Craft Launcher · Development">Sky Craft Launcher · 开发</title>
+<meta name="description" content="SCL 开发文档：目录、脚本、IPC 分层、打包与数据目录。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>Sky Craft Launcher</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">开发</span><span data-lang="en">Development</span>
+    </p>
+
+    <h1><span data-lang="zh">开发</span><span data-lang="en">Development</span></h1>
+    <p class="sub" data-lang="zh">Node 20 + npm 就能跑起来；这一页说清目录分层、脚本、IPC 与打包。</p>
+    <p class="sub" data-lang="en">Node 20 and npm are enough to start; this page covers the layer split, scripts, IPC and packaging.</p>
+    <div class="doc-meta"><span class="chip">Node 20+</span><span class="chip">Vite</span><span class="chip">esbuild</span><span class="chip">electron-builder</span></div>
+
+    <h2 id="tree"><span data-lang="zh">目录结构</span><span data-lang="en">Repository layout</span></h2>
+    <div class="tree-box"><pre>Sky-Craft-Launcher/
+├─ src/
+│  ├─ main/
+│  │  ├─ index.ts            无边框窗口、自绘标题栏、IPC、通知小窗、更新（70 KB）
+│  │  └─ core/
+│  │     ├─ launcher.ts      启动参数、natives、日志（24 KB）
+│  │     ├─ version.ts       版本 JSON 合并、规则求值、natives 选择（15 KB）
+│  │     ├─ installer.ts     原版 / Fabric / Quilt 安装（20 KB）
+│  │     ├─ forge.ts         Forge / NeoForge 安装
+│  │     ├─ mods.ts          Modrinth 模组 / 资源包 / 光影
+│  │     ├─ modpack.ts       mrpack 导入
+│  │     ├─ modrinth.ts      Modrinth App 实例读取
+│  │     ├─ java.ts / javaDownload.ts    JDK 探测与 Zulu / Adoptium 下载
+│  │     ├─ crashAnalyzer.ts 崩溃归因规则表
+│  │     ├─ bugReport.ts     脱敏日志、系统信息、模组列表、截图
+│  │     ├─ config.ts        配置与版本列表
+│  │     └─ manifest.ts loaderMeta.ts mirror.ts downloader.ts microsoft.ts servers.ts util.ts
+│  ├─ preload/               contextBridge 暴露的 API
+│  ├─ renderer/              React 界面
+│  └─ shared/                共享类型与 API 声明
+├─ scripts/                  更新服务、开发与测试脚本
+├─ build/                    图标等打包资源
+└─ docs/                     截图、代码审查与重构路线</pre></div>
+
+    <h2 id="run"><span data-lang="zh">开发</span><span data-lang="en">Develop</span></h2>
+    <pre data-file="bash">git clone https://github.com/SodiumMC/Sky-Craft-Launcher.git
+cd Sky-Craft-Launcher
+npm install
+npm start          # 构建 main + preload + renderer，然后拉起 Electron</pre>
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th><span data-lang="zh">命令</span><span data-lang="en">Command</span></th><th><span data-lang="zh">作用</span><span data-lang="en">Effect</span></th></tr></thead>
+    <tbody>
+    <tr><td><code>npm start</code></td><td><span data-lang="zh">构建并启动</span><span data-lang="en">Build and launch</span></td></tr>
+    <tr><td><code>npm run build</code></td><td><span data-lang="zh">main + preload + renderer 全量构建</span><span data-lang="en">Build main, preload and renderer</span></td></tr>
+    <tr><td><code>npm run build:main</code> / <code>build:renderer</code></td><td><span data-lang="zh">分别只构建一端</span><span data-lang="en">Build one side only</span></td></tr>
+    <tr><td><code>npm run typecheck</code></td><td>tsc --noEmit</td></tr>
+    </tbody></table></div>
+
+    <h2 id="ipc"><span data-lang="zh">IPC 分层</span><span data-lang="en">IPC layering</span></h2>
+    <p data-lang="zh">渲染层不 import Node：所有文件系统、网络与子进程操作都在 <code>main/core</code>，经 <code>preload</code> 的 <code>contextBridge</code> 暴露成受控方法，类型集中在 <code>src/shared</code>。好处是渲染层可以像写普通 React 应用一样写 UI，也方便以后换壳（SCLCE 就是这么做的）。</p>
+    <p data-lang="en">The renderer imports no Node: every file-system, network and child-process operation lives in <code>main/core</code>, exposed through the <code>contextBridge</code> in <code>preload</code>, with types collected in <code>src/shared</code>. The renderer can therefore be written like an ordinary React app, and the shell is replaceable later — which is exactly what SCLCE did.</p>
+
+    <h2 id="pack"><span data-lang="zh">打包</span><span data-lang="en">Packaging</span></h2>
+    <pre data-file="bash"># macOS（Apple Silicon）
+npx electron-packager . SCL --platform=darwin --arch=arm64 \
+  --out=release --overwrite --asar --prune=true \
+  --app-bundle-id=studio.scl.launcher --app-version=&lt;version&gt; \
+  --icon=build/icon.icns
+
+# Windows（NSIS 安装包）
+npx electron-builder --win nsis --x64</pre>
+    <p data-lang="zh">产物分别落在 <code>release/</code> 与 <code>release-installer/</code>。macOS 构建未公证，首次启动需在系统设置里放行。</p>
+    <p data-lang="en">Artifacts land in <code>release/</code> and <code>release-installer/</code>. macOS builds are not notarised, so the first launch needs approval in System Settings.</p>
+
+    <h2 id="data"><span data-lang="zh">数据目录</span><span data-lang="en">Data directories</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th><span data-lang="zh">平台</span><span data-lang="en">Platform</span></th><th><span data-lang="zh">路径</span><span data-lang="en">Path</span></th></tr></thead>
+    <tbody>
+    <tr><td>macOS</td><td><code>~/Library/Application Support/SCL</code></td></tr>
+    <tr><td>Windows</td><td><code>%APPDATA%\SCL</code></td></tr>
+    </tbody></table></div>
+    <p data-lang="zh">里面是配置、日志、自动下载的 Java 运行时与本地 Bug 报告。提交 PR 前请确认没有把账户令牌、服务器私钥或 <code>updates/tls/</code> 一并提交。</p>
+    <p data-lang="en">These hold configuration, logs, auto-downloaded Java runtimes and local bug reports. Before opening a PR, make sure account tokens, server private keys and <code>updates/tls/</code> are not included.</p>
+
+    <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
+    <ul>
+      <li><a href="index.html"><span data-lang="zh">说明：界面与能力</span><span data-lang="en">Overview: interface and capabilities</span></a></li>
+      <li><a href="reference.html"><span data-lang="zh">参考：继承、规则、崩溃归因</span><span data-lang="en">Reference: inheritance, rules, crash attribution</span></a></li>
+      <li><a href="../sky-craft-launcher-ce/index.html"><span data-lang="zh">SCLCE：同一套思路的 Tauri 2 重写</span><span data-lang="en">SCLCE: the Tauri 2 rewrite of the same idea</span></a></li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

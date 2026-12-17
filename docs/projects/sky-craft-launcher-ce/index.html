@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="SCLCE · 说明" data-en="SCLCE · Overview">SCLCE · 说明</title>
+<meta name="description" content="Sky Craft Launcher Community Edition 说明：Tauri 2 + Rust + React 的极简 Windows 启动器。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>SCLCE</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">说明</span><span data-lang="en">Overview</span>
+    </p>
+
+    <h1>Sky Craft Launcher CE</h1>
+    <p class="sub" data-lang="zh">SCLCE：XG STUDIO 版的 Sky Craft Launcher，用 Tauri 2 + Rust + React 重写。极简、灵动，只做 Windows。</p>
+    <p class="sub" data-lang="en">SCLCE: the XG STUDIO edition of Sky Craft Launcher, rewritten on Tauri 2 with Rust and React. Minimal and fluid, Windows only.</p>
+    <div class="doc-meta"><span class="chip">Tauri 2</span><span class="chip">Rust</span><span class="chip">React 19</span><span class="chip">GPL-3.0</span><span class="chip">Windows 10/11</span></div>
+
+    <figure class="shot">
+      <img src="../../assets/img/sclce-1.png" alt="SCLCE home" loading="lazy">
+      <figcaption><span data-lang="zh">启动页：一张浮起卡片、底部 Dock、右上窗口控制</span><span data-lang="en">Launch page: one floating card, dock at the bottom, window controls at the top right</span></figcaption>
+    </figure>
+
+    <h2 id="what"><span data-lang="zh">定位</span><span data-lang="en">Positioning</span></h2>
+    <p data-lang="zh">SCL 用 Electron，安装包与内存开销都不小。SCLCE 换掉外壳：Rust 后端 + 系统 WebView2，前端仍是 React。目标不是加功能，而是在更小的体积里把同一套体验做扎实——窗口随内容呼吸、鼠标跟随的轻微透视、卡片之间的层次。</p>
+    <p data-lang="en">SCL runs on Electron, with the install size and memory footprint that implies. SCLCE replaces the shell: a Rust backend on the system WebView2, with React on the front end. The goal is not more features but the same experience in a much smaller footprint — a window that breathes with its content, a light perspective follow on the pointer, and clear layering between cards.</p>
+
+    <h2 id="features"><span data-lang="zh">功能</span><span data-lang="en">Features</span></h2>
+    <div class="cards">
+      <div class="card"><b><span data-lang="zh">实例与资源</span><span data-lang="en">Instances and resources</span></b><p data-lang="zh">管理实例的存档与资源包，按实例隔离。</p><p data-lang="en">Saves and resource packs managed per instance, isolated from each other.</p></div>
+      <div class="card"><b><span data-lang="zh">服务器</span><span data-lang="en">Servers</span></b><p data-lang="zh">深度管理服务器列表，支持多服务器并存与一键进入。</p><p data-lang="en">A deeper server list with several servers kept side by side and one-click joining.</p></div>
+      <div class="card"><b><span data-lang="zh">灵动窗口</span><span data-lang="en">Fluid window</span></b><p data-lang="zh">窗口大小随界面动态变化，页面切换不是硬切。</p><p data-lang="en">The window resizes with the interface; page changes are not hard cuts.</p></div>
+      <div class="card"><b><span data-lang="zh">鼠标跟随</span><span data-lang="en">Pointer follow</span></b><p data-lang="zh">轻微的透视跟随，给界面呼吸感，可关闭。</p><p data-lang="en">A subtle perspective follow that gives the window breathing room, switchable off.</p></div>
+      <div class="card"><b><span data-lang="zh">源切换</span><span data-lang="en">Source switch</span></b><p data-lang="zh">官方源 / 镜像源一键切换。</p><p data-lang="en">Official and mirror sources swapped with one toggle.</p></div>
+      <div class="card"><b><span data-lang="zh">模组与登录</span><span data-lang="en">Mods and sign-in</span></b><p data-lang="zh">一键下载模组并自动装前置；微软账户登录支持设备码流与内置网页流。</p><p data-lang="en">One-click mod downloads with dependencies installed automatically; Microsoft sign-in via device code or the built-in web flow.</p></div>
+    </div>
+
+    <div class="gallery">
+      <figure>
+        <img src="../../assets/img/sclce-3.png" alt="Versions" loading="lazy">
+        <figcaption><span data-lang="zh">版本页：加载器标签、Java、上次启动</span><span data-lang="en">Versions: loader tags, Java, last launch</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../../assets/img/sclce-2.png" alt="Page" loading="lazy">
+        <figcaption><span data-lang="zh">内容页</span><span data-lang="en">A content page</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../../assets/img/sclce-4.png" alt="Page" loading="lazy">
+        <figcaption><span data-lang="zh">设置与实例</span><span data-lang="en">Settings and instances</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../../assets/img/sclce-5.png" alt="Page" loading="lazy">
+        <figcaption><span data-lang="zh">下载与管理</span><span data-lang="en">Downloads and management</span></figcaption>
+      </figure>
+    </div>
+
+    <h2 id="stack"><span data-lang="zh">技术栈</span><span data-lang="en">Stack</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th><span data-lang="zh">层</span><span data-lang="en">Layer</span></th><th><span data-lang="zh">技术</span><span data-lang="en">Tech</span></th></tr></thead>
+    <tbody>
+    <tr><td><span data-lang="zh">外壳</span><span data-lang="en">Shell</span></td><td><span data-lang="zh">Tauri 2（Windows WebView2），无边框自绘标题栏</span><span data-lang="en">Tauri 2 on Windows WebView2, frameless with a custom title bar</span></td></tr>
+    <tr><td><span data-lang="zh">后端</span><span data-lang="en">Backend</span></td><td><span data-lang="zh">Rust（edition 2021）：<code>commands.rs</code> + <code>services/</code> + <code>platform/</code>；reqwest、rusqlite（bundled）、sysinfo、image、sha1 / md-5、base64</span><span data-lang="en">Rust (edition 2021): <code>commands.rs</code> plus <code>services/</code> and <code>platform/</code>; reqwest, rusqlite (bundled), sysinfo, image, sha1 / md-5, base64</span></td></tr>
+    <tr><td><span data-lang="zh">前端</span><span data-lang="en">Front end</span></td><td><span data-lang="zh">React 19 + TypeScript + Vite（开发端口 5188）</span><span data-lang="en">React 19 with TypeScript and Vite (dev server on 5188)</span></td></tr>
+    <tr><td><span data-lang="zh">打包</span><span data-lang="en">Packaging</span></td><td><code>cargo tauri build</code> → NSIS <span data-lang="zh">安装包</span><span data-lang="en">installer</span></td></tr>
+    </tbody></table></div>
+
+    <h2 id="limits"><span data-lang="zh">边界</span><span data-lang="en">Limits</span></h2>
+    <ul>
+      <li data-lang="zh">只有 Windows 版（Windows 10/11 + WebView2），不提供 macOS 构建。</li>
+      <li data-lang="en">Windows only (10/11 with WebView2); no macOS build.</li>
+      <li data-lang="zh">它来自 SCL 的思路，但不是 SCL 的官方分支；上游版权归 OMS Work!，本分支版权与许可归 XG STUDIO / GPL-3.0。</li>
+      <li data-lang="en">It follows SCL’s ideas but is not an official SCL branch; upstream copyright belongs to OMS Work!, while this fork is XG STUDIO under GPL-3.0.</li>
+      <li data-lang="zh">非官方 Minecraft 产品，与 Mojang / Microsoft 无关联。</li>
+      <li data-lang="en">Not an official Minecraft product, and not associated with Mojang or Microsoft.</li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

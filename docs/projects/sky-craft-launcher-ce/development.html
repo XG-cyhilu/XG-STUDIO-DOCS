@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="SCLCE · 开发" data-en="SCLCE · Development">SCLCE · 开发</title>
+<meta name="description" content="SCLCE 开发文档：目录、前端后端分层、构建与 Rust service 清单。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>SCLCE</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">开发</span><span data-lang="en">Development</span>
+    </p>
+
+    <h1><span data-lang="zh">开发</span><span data-lang="en">Development</span></h1>
+    <p class="sub" data-lang="zh">Rust (MSVC) + Node + WebView2，仅 Windows 10/11。前后端分两条命令启动。</p>
+    <p class="sub" data-lang="en">Rust (MSVC), Node and WebView2, Windows 10/11 only. The two halves start with separate commands.</p>
+    <div class="doc-meta"><span class="chip">Rust 2021</span><span class="chip">Vite 5188</span><span class="chip">NSIS</span></div>
+
+    <h2 id="tree"><span data-lang="zh">目录结构</span><span data-lang="en">Repository layout</span></h2>
+    <div class="tree-box"><pre>Sky-Craft-Launcher-XGstudio-CE/
+├─ package.json                前端依赖与脚本
+├─ vite.config.ts              开发端口 5188
+├─ app/
+│  ├─ backend/                 Tauri 2 + Rust
+│  │  ├─ Cargo.toml            tauri 2 / reqwest / rusqlite(bundled) / sysinfo / image / sha1 / md-5
+│  │  ├─ src/main.rs           插件、状态注入、主窗创建、窗口事件
+│  │  ├─ src/commands.rs       68 个 #[tauri::command]
+│  │  ├─ src/platform/
+│  │  │  ├─ window.rs          主窗 / 登录窗 / 通知窗 / 彩蛋窗 + 尺寸动画（9 KB）
+│  │  │  └─ state.rs           AppState：配置、标志位、通知计数
+│  │  └─ src/services/         22 个模块（见下表）
+│  ├─ frontend/
+│  │  ├─ main/                 入口与壳
+│  │  ├─ renderer/             页面与组件
+│  │  └─ services/             调命令的薄封装
+│  └─ icons/                   Tauri 图标
+├─ docs/
+└─ LICENSE                     GPL-3.0</pre></div>
+
+    <h2 id="services"><span data-lang="zh">Rust service 清单</span><span data-lang="en">Rust service inventory</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th><span data-lang="zh">模块</span><span data-lang="en">Module</span></th><th><span data-lang="zh">职责</span><span data-lang="en">Responsibility</span></th></tr></thead>
+    <tbody>
+    <tr><td><code>installer.rs</code> · <code>forge.rs</code></td><td><span data-lang="zh">原版 / Fabric / Forge / NeoForge 安装（30 KB + 4 KB）</span><span data-lang="en">Vanilla, Fabric, Forge and NeoForge installation (30 KB plus 4 KB)</span></td></tr>
+    <tr><td><code>launcher.rs</code> · <code>version.rs</code></td><td><span data-lang="zh">启动参数、natives、日志（23 KB）与版本合并、规则求值、natives 选择（24 KB）</span><span data-lang="en">Launch arguments, natives and logs (23 KB); version merging, rule evaluation and natives selection (24 KB)</span></td></tr>
+    <tr><td><code>manifest.rs</code> · <code>mirror.rs</code> · <code>downloader.rs</code></td><td><span data-lang="zh">版本清单、官方 / 镜像切换、带进度与校验的下载</span><span data-lang="en">Version manifests, official/mirror switching, downloads with progress and verification</span></td></tr>
+    <tr><td><code>java.rs</code> · <code>java_download.rs</code></td><td><span data-lang="zh">JDK 探测与选择、运行时自动下载</span><span data-lang="en">JDK detection and selection, runtime auto-download</span></td></tr>
+    <tr><td><code>modrinth.rs</code> · <code>mods.rs</code> · <code>modpack.rs</code></td><td><span data-lang="zh">Modrinth 搜索、一键装模组与前置、整合包导入</span><span data-lang="en">Modrinth search, one-click mod plus dependency install, modpack import</span></td></tr>
+    <tr><td><code>microsoft.rs</code> · <code>servers.rs</code></td><td><span data-lang="zh">微软登录（设备码 + 内置网页）、服务器列表管理</span><span data-lang="en">Microsoft sign-in (device code and built-in web), server list management</span></td></tr>
+    <tr><td><code>files.rs</code> · <code>config.rs</code> · <code>types.rs</code> · <code>util.rs</code></td><td><span data-lang="zh">实例文件、配置存储、共享类型、工具函数</span><span data-lang="en">Instance files, config store, shared types, utilities</span></td></tr>
+    <tr><td><code>crash.rs</code> · <code>bugreport.rs</code> · <code>update.rs</code></td><td><span data-lang="zh">崩溃归因、Bug 报告打包、自更新</span><span data-lang="en">Crash attribution, bug report packaging, self-update</span></td></tr>
+    </tbody></table></div>
+
+    <h2 id="dev"><span data-lang="zh">开发</span><span data-lang="en">Develop</span></h2>
+    <pre data-file="bash">npm install            # 前端依赖
+npm run dev            # 前端热更（Vite，端口 5188）
+
+cd app/backend
+cargo tauri dev        # 开发调试（会连 5188）
+cargo tauri build      # 打包 NSIS 安装包</pre>
+    <p data-lang="zh">编辑 Rust 侧后必须重跑 <code>cargo tauri dev</code>；只改前端时 Vite 热更即可。前端通过 <code>app/frontend/services</code> 里的薄封装调命令，不要在组件里直接写 <code>invoke</code>。</p>
+    <p data-lang="en">Rust-side edits need a <code>cargo tauri dev</code> restart; front-end-only changes hot-reload through Vite. The front end calls commands through the thin wrappers in <code>app/frontend/services</code> rather than <code>invoke</code> inside components.</p>
+
+    <h2 id="notes"><span data-lang="zh">几个容易踩的点</span><span data-lang="en">Easy-to-miss details</span></h2>
+    <ul>
+      <li data-lang="zh">窗口 <code>resizable(false)</code>，所有尺寸变化只能走 <code>resize_window</code>；动画期间前端不要反复测量尺寸，等 <code>window:animating=false</code>。</li>
+      <li data-lang="en">The window is <code>resizable(false)</code>, so every size change must go through <code>resize_window</code>; during an animation the front end should not re-measure, and should wait for <code>window:animating=false</code>.</li>
+      <li data-lang="zh">调试 Java 探测时注意子进程控制台：启动 java 与 rundll32 已用 <code>CREATE_NO_WINDOW</code> 隐藏黑框，改动时别把这层去掉。</li>
+      <li data-lang="en">When debugging Java detection watch the child-process consoles: java and rundll32 are launched with <code>CREATE_NO_WINDOW</code> to hide the black boxes; do not drop that layer.</li>
+      <li data-lang="zh">设置页的高度 clamp 与 <code>ResizeObserver</code> 有防抖，否则会形成「改尺寸 → 触发观察」的反馈环。</li>
+      <li data-lang="en">The settings page clamps its height and debounces its <code>ResizeObserver</code>; without that you get a resize-triggers-observer feedback loop.</li>
+    </ul>
+
+    <h2 id="next"><span data-lang="zh">继续阅读</span><span data-lang="en">Continue reading</span></h2>
+    <ul>
+      <li><a href="index.html"><span data-lang="zh">说明：定位与功能</span><span data-lang="en">Overview: positioning and features</span></a></li>
+      <li><a href="reference.html"><span data-lang="zh">参考：尺寸动画、通知堆叠、命令层</span><span data-lang="en">Reference: size animation, notification stacking, commands</span></a></li>
+      <li><a href="../sky-craft-launcher/index.html"><span data-lang="zh">SCL：Electron 原版</span><span data-lang="en">SCL: the original Electron build</span></a></li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

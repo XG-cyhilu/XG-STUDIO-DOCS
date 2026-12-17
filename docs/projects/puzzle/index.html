@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="Minecraft Puzzle · 说明" data-en="Minecraft Puzzle · Overview">Minecraft Puzzle · 说明</title>
+<meta name="description" content="Minecraft Puzzle 项目说明：从零实现的 1.21.1 模组加载器，原生承载 Fabric / NeoForge / Forge 与自有 PulMod 格式。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>Minecraft Puzzle</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">说明</span><span data-lang="en">Overview</span>
+    </p>
+
+    <h1>Minecraft Puzzle</h1>
+    <p class="sub" data-lang="zh">从零实现的 Minecraft 1.21.1 模组加载器。它不是「在别人的加载器上打补丁」：内核自己承载 Fabric / NeoForge / Forge 三种生态和自有的 PulMod 格式，模组文件全程只读。</p>
+    <p class="sub" data-lang="en">A Minecraft 1.21.1 mod loader built from scratch. It is not a patch layer on someone else’s loader: the kernel hosts Fabric, NeoForge and Forge itself alongside its own PulMod format, and mod files are never modified.</p>
+    <div class="doc-meta"><span class="chip">Java 21+</span><span class="chip">1.21.1</span><span class="chip">AGPL-3.0-or-later</span><span class="chip">商业双许可</span><span class="chip">WIP</span></div>
+
+    <div class="note">
+      <p data-lang="zh"><strong>未完成 / 实验性。</strong>当前是 0.1.0 开发快照：能加载一部分模组、能进世界做少量真实操作，但真实整合包仍有已知失败项。任何「通过」都只代表当下这个快照，不代表已经做好。</p>
+      <p data-lang="en"><strong>Incomplete and experimental.</strong> This is the 0.1.0 development snapshot: it loads a subset of mods and gets into a world for limited real interaction, but real packs still hit known failures. Every “pass” describes this snapshot only, not a finished loader.</p>
+    </div>
+
+    <figure class="shot">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" src="../../assets/img/puzzle-logo-dark.png">
+        <img src="../../assets/img/puzzle-logo-light.png" alt="Minecraft Puzzle" loading="lazy">
+      </picture>
+      <figcaption><span data-lang="zh">极简像素风标志：草绿拼图块 + 像素字标</span><span data-lang="en">Minimal pixel mark: a grass-green puzzle piece with a pixel wordmark</span></figcaption>
+    </figure>
+
+    <h2 id="what"><span data-lang="zh">定位</span><span data-lang="en">Positioning</span></h2>
+    <p data-lang="zh">Minecraft 的模组生态被三套加载器分割，各自有自己的元数据、映射、事件总线和 API 表面。Puzzle 的做法是把「加载」与「生态语义」拆开：内核只负责类加载隔离、依赖排序、生命周期与事件分发，各生态的差异丢给 <code>ModAdapter</code> 翻译成统一的 <code>ModDescriptor</code>。这样加一个新生态不用动内核。</p>
+    <p data-lang="en">Minecraft’s modding ecosystem is split across three loaders, each with its own metadata, mappings, event bus and API surface. Puzzle separates loading from ecosystem semantics: the kernel owns class-loading isolation, dependency ordering, lifecycle and event dispatch, while each ecosystem is translated into a common <code>ModDescriptor</code> by a <code>ModAdapter</code>. Adding an ecosystem therefore does not touch the kernel.</p>
+
+    <h2 id="interface"><span data-lang="zh">现在的样子</span><span data-lang="en">Where it stands</span></h2>
+    <p data-lang="zh">没有图形界面——它是一个命令行启动器加一个内核：<code>./puzzle</code> 拉起客户端或服务端，日志与事件总线是主要观察面。开发过程中大量依赖离屏验证：<code>-Dpuzzle.offscreen=true</code> 让客户端隐藏窗口跑完初始化链，配合 RIR 参考镜像做像素级比对。</p>
+    <p data-lang="en">There is no GUI — it is a command-line launcher plus a kernel: <code>./puzzle</code> starts the client or server, and logs plus the event bus are the main observation surface. Development leans heavily on off-screen verification: <code>-Dpuzzle.offscreen=true</code> runs the client init chain with a hidden window, with the RIR reference image doing pixel comparison.</p>
+
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th><span data-lang="zh">生态</span><span data-lang="en">Ecosystem</span></th><th><span data-lang="zh">现状</span><span data-lang="en">Status</span></th></tr></thead>
+    <tbody>
+    <tr><td>PulMod（<span data-lang="zh">原生</span><span data-lang="en">native</span>）</td><td><span data-lang="zh">完整可用；<code>.PulMod</code> 归档 + <code>META-INF/puzzle.mod.json</code></span><span data-lang="en">Fully usable; <code>.PulMod</code> archive plus <code>META-INF/puzzle.mod.json</code></span></td></tr>
+    <tr><td>Fabric</td><td><span data-lang="zh">识别、元数据、intermediary → Mojmap 重映射、入口点、loader / lifecycle / registry / payload 收发</span><span data-lang="en">Detection, metadata, intermediary → Mojmap remapping, entrypoints, loader / lifecycle / registry / payload I/O</span></td></tr>
+    <tr><td>NeoForge</td><td><span data-lang="zh">只做注册与事件的模组可运行；API 覆盖仍在按模块补齐</span><span data-lang="en">Mods that only register and listen run; API coverage is being filled in module by module</span></td></tr>
+    <tr><td>Forge</td><td><span data-lang="zh">只识别并给出原因，不加载</span><span data-lang="en">Detected and explained, not loaded</span></td></tr>
+    </tbody></table></div>
+
+    <h2 id="numbers"><span data-lang="zh">实测数据</span><span data-lang="en">Measured numbers</span></h2>
+    <p data-lang="zh">以下都是真机跑出来的，不是估算：</p>
+    <p data-lang="en">All measured on real hardware, not estimated:</p>
+    <ul>
+      <li data-lang="zh">Modrinth 抽样 361 模组混装：服务端与客户端都是 361 loaded / 0 failed / booted。</li>
+      <li data-lang="en">Modrinth sample matrix of 361 mixed mods: 361 loaded / 0 failed / booted on both server and client.</li>
+      <li data-lang="zh">44 模组真实混合包（NeoForge + Fabric）：服务端 P0 = 0 / P1 = 0，客户端离屏可进标题界面。</li>
+      <li data-lang="en">A real 44-mod pack (NeoForge + Fabric): server P0 = 0 and P1 = 0; the client reaches the title screen off-screen.</li>
+      <li data-lang="zh">197 模组单机：可进世界并运行 Create 内容，但 4 个模组初始化失败、21 项事件监听失败。</li>
+      <li data-lang="en">197-mod single player: enters a world and runs Create content, but four mods fail to initialise and 21 event listeners fail.</li>
+      <li data-lang="zh">RIR 参考镜像 11/11 PASS，<code>./pdt audit</code> problems 0。</li>
+      <li data-lang="en">RIR reference image 11/11 PASS, and <code>./pdt audit</code> reports 0 problems.</li>
+    </ul>
+
+    <h2 id="stack"><span data-lang="zh">技术栈</span><span data-lang="en">Stack</span></h2>
+    <ul>
+      <li data-lang="zh">Java 21+（默认运行时；高版本类会打印 <code>JDK VERSION MISMATCH</code>）。</li>
+      <li data-lang="en">Java 21+ (the default runtime; higher-class-file versions print <code>JDK VERSION MISMATCH</code>).</li>
+      <li data-lang="zh">ASM 做字节码、<code>tiny-remapper</code> + <code>mapping-io</code> 做重映射、Gson 做元数据。</li>
+      <li data-lang="en">ASM for bytecode, <code>tiny-remapper</code> plus <code>mapping-io</code> for remapping, Gson for metadata.</li>
+      <li data-lang="zh">自研 Mixin 有限实现、自研事件总线与类加载隔离（子优先集合只放真实存在的类名）。</li>
+      <li data-lang="en">A limited in-house Mixin implementation, an in-house event bus, and class-loading isolation whose child-first set contains only class names that actually exist.</li>
+      <li data-lang="zh">跨平台脚本层：<code>build.sh</code> / <code>puzzle</code> / <code>check.sh</code> / <code>pdt</code> 共用 <code>tools/shell/portable.sh</code>，Windows 走 Git Bash。</li>
+      <li data-lang="en">Cross-platform script layer: <code>build.sh</code>, <code>puzzle</code>, <code>check.sh</code> and <code>pdt</code> share <code>tools/shell/portable.sh</code>; on Windows it runs under Git Bash.</li>
+      <li data-lang="zh">PDT 已从 Python 重写为 Go 单二进制（<code>tools/pdt-go/</code>）。</li>
+      <li data-lang="en">PDT was rewritten from Python into a single Go binary (<code>tools/pdt-go/</code>).</li>
+    </ul>
+
+    <h2 id="limits"><span data-lang="zh">边界</span><span data-lang="en">Limits</span></h2>
+    <ul>
+      <li data-lang="zh">只验证了 1.21.1 + JDK 21+，其它版本与环境不支持；不打包、不分发任何模组或游戏文件。</li>
+      <li data-lang="en">Verified only on 1.21.1 with JDK 21+; other versions and environments are unsupported. No mods or game files are bundled or distributed.</li>
+      <li data-lang="zh">未做版本区间与依赖冲突解算、配置系统、崩溃归因、长时间稳定性测试。</li>
+      <li data-lang="en">No version-range or dependency-conflict resolution, no config system, no crash attribution, no long-run stability testing.</li>
+      <li data-lang="zh">多人联机只验证了单机进世界，完整连接与同步未验证。</li>
+      <li data-lang="en">Single-player world entry is verified; full multiplayer connection and syncing are not.</li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>

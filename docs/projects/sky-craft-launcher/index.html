@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="Sky Craft Launcher · 说明" data-en="Sky Craft Launcher · Overview">Sky Craft Launcher · 说明</title>
+<meta name="description" content="Sky Craft Launcher（SCL）项目说明：Electron + React 的单窗口 Minecraft 启动器。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5cab'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3EXG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/css/site.css">
+</head>
+<body data-root="../..">
+<a class="skip" href="#main"><span data-lang="zh">跳到正文</span><span data-lang="en">Skip to content</span></a>
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="site-sidebar" class="sidebar" aria-label="Documentation navigation"></aside>
+
+  <main id="main" class="doc">
+    <p class="breadcrumb">
+      <a href="../../index.html"><span data-lang="zh">文档</span><span data-lang="en">Docs</span></a>
+      <span class="sep">/</span>
+      <span data-lang="zh">项目文档</span><span data-lang="en">Projects</span>
+      <span class="sep">/</span>
+      <span>Sky Craft Launcher</span>
+      <span class="sep">/</span>
+      <span data-lang="zh">说明</span><span data-lang="en">Overview</span>
+    </p>
+
+    <h1>Sky Craft Launcher</h1>
+    <p class="sub" data-lang="zh">SCL：OMS Work! 的 Minecraft 启动器，Electron + React + TypeScript。一个无边框透明窗口，卡片、Dock 与背景分层浮起，窗口随界面动态收放。</p>
+    <p class="sub" data-lang="en">SCL: OMS Work!’s Minecraft launcher, built with Electron, React and TypeScript. One frameless transparent window where cards, dock and backdrop float as separate layers, resizing as the interface changes.</p>
+    <div class="doc-meta"><span class="chip">Electron 45</span><span class="chip">React 19</span><span class="chip">TypeScript 5</span><span class="chip">AGPL-3.0 + 商业</span><span class="chip">macOS / Windows</span></div>
+
+    <figure class="shot">
+      <img src="../../assets/img/scl-home.png" alt="SCL home" loading="lazy">
+      <figcaption><span data-lang="zh">主界面：单窗口、浮起卡片、底部 Dock</span><span data-lang="en">Home: one window, floating cards, dock at the bottom</span></figcaption>
+    </figure>
+
+    <h2 id="what"><span data-lang="zh">定位</span><span data-lang="en">Positioning</span></h2>
+    <p data-lang="zh">它不追求「功能最多」，而是把启动器做成一个安静的工具：版本列表、下载、实例、Java、账户都在一个窗口里完成，窗口像 macOS 的浮动面板一样随内容变化大小，而不是固定一个 1280×800 的框。</p>
+    <p data-lang="en">It does not chase the longest feature list; it treats a launcher as a quiet tool. Versions, downloads, instances, Java and accounts all happen in one window that resizes with its content like a macOS floating panel, rather than sitting in a fixed 1280×800 frame.</p>
+
+    <div class="cards">
+      <div class="card"><b><span data-lang="zh">单窗口 + 动态尺寸</span><span data-lang="en">One window, dynamic size</span></b><p data-lang="zh">启动页、管理页、对话框各自声明自己的尺寸，切换时窗口平滑收放，动画节奏保持一致。</p><p data-lang="en">Launch, manager pages and dialogs each declare their own size; the window resizes smoothly between them with one animation rhythm.</p></div>
+      <div class="card"><b><span data-lang="zh">3D 跟随倾斜</span><span data-lang="en">3D cursor tilt</span></b><p data-lang="zh">卡片轻微跟随鼠标做透视倾斜，强度可调，也可以完全关掉。</p><p data-lang="en">Cards tilt subtly in perspective toward the pointer; strength is adjustable and the effect can be switched off entirely.</p></div>
+      <div class="card"><b><span data-lang="zh">独立通知窗口</span><span data-lang="en">Separate notification windows</span></b><p data-lang="zh">通知不是页内 toast，而是无边框置顶小窗，多条从顶部堆叠，退出时向上滑走。</p><p data-lang="en">Notifications are frameless always-on-top windows rather than in-page toasts; multiple stack from the top and slide away on dismiss.</p></div>
+      <div class="card"><b><span data-lang="zh">空间灰深色</span><span data-lang="en">Space-gray dark</span></b><p data-lang="zh">浅色 / 深色 / 跟随系统三态，深色走一套空间灰配色。</p><p data-lang="en">Light, dark or follow-system, with dark using a space-gray palette.</p></div>
+    </div>
+
+    <h2 id="features"><span data-lang="zh">主要能力</span><span data-lang="en">Capabilities</span></h2>
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th><span data-lang="zh">区域</span><span data-lang="en">Area</span></th><th><span data-lang="zh">内容</span><span data-lang="en">Details</span></th></tr></thead>
+    <tbody>
+    <tr><td><span data-lang="zh">版本与启动</span><span data-lang="en">Versions and launch</span></td><td><span data-lang="zh">原版正式版与快照、BMCLAPI 镜像并自动回落 Mojang；Fabric / Quilt / Forge / NeoForge 安装；读取 Modrinth App 实例直接启动；mrpack 导入；版本继承、规则求值与参数模板展开；按 OS/架构选 natives（含 26.x 的 <code>natives/java</code> 布局）；1.12.2 及更早自动用 Java 8，Apple Silicon 上下载 x64 Java 8 走 Rosetta；1.6 以前生成 <code>assets/virtual</code></span><span data-lang="en">Vanilla releases and snapshots with the BMCLAPI mirror and automatic Mojang fallback; Fabric / Quilt / Forge / NeoForge installs; Modrinth App instances launched directly; mrpack import; version inheritance, rule evaluation and argument-template expansion; natives chosen per OS and architecture (including the <code>natives/java</code> layout used by 26.x); 1.12.2 and older pinned to Java 8, with an x64 Java 8 downloaded and run through Rosetta on Apple Silicon; a generated <code>assets/virtual</code> for pre-1.6 versions</span></td></tr>
+    <tr><td>Java</td><td><span data-lang="zh">探测系统 JDK、<code>JAVA_HOME</code>、<code>PATH</code> 与 Mojang runtime；没有合适版本时自动下载 Zulu JRE（Adoptium 兜底）；按版本要求选 Java</span><span data-lang="en">Detects system JDKs, <code>JAVA_HOME</code>, <code>PATH</code> and Mojang runtimes; downloads a Zulu JRE automatically when nothing fits (Adoptium as fallback); picks Java to match version requirements</span></td></tr>
+    <tr><td><span data-lang="zh">下载</span><span data-lang="en">Downloads</span></td><td><span data-lang="zh">Modrinth 驱动的模组 / 资源包 / 光影；按游戏版本与加载器筛选、按下载量或最新排序；自动装前置依赖；管理资源包、光影、存档与服务器列表</span><span data-lang="en">Mods, resource packs and shaders from Modrinth; filtered by game version and loader, sorted by downloads or recency; required dependencies installed automatically; resource packs, shaders, saves and server lists managed</span></td></tr>
+    <tr><td><span data-lang="zh">账户</span><span data-lang="en">Accounts</span></td><td><span data-lang="zh">离线账户（用户名 + 离线 UUID）；微软账户登录（OAuth 设备码流）</span><span data-lang="en">Offline accounts (username plus offline UUID); Microsoft login via the OAuth device-code flow</span></td></tr>
+    <tr><td><span data-lang="zh">排障</span><span data-lang="en">Troubleshooting</span></td><td><span data-lang="zh">崩溃归因对话框（Java 版本、缺依赖、模组冲突、native 失败、内存不足）；实时日志与导出；Bug 报告附脱敏日志、系统信息、模组列表与截图，提交失败时在桌面留一份本地 zip</span><span data-lang="en">A crash-analysis dialog (Java version, missing dependencies, mod conflicts, native failures, out of memory); live logs with export; bug reports attach redacted logs, system info, mod list and screenshots, falling back to a local zip on the Desktop</span></td></tr>
+    </tbody></table></div>
+
+    <div class="gallery">
+      <figure>
+        <img src="../../assets/img/scl-download.png" alt="Downloads page" loading="lazy">
+        <figcaption><span data-lang="zh">下载：模组 / 资源包 / 光影</span><span data-lang="en">Downloads: mods, packs, shaders</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../../assets/img/scl-versions.png" alt="Versions page" loading="lazy">
+        <figcaption><span data-lang="zh">版本列表与安装</span><span data-lang="en">Version list and installation</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../../assets/img/scl-settings.png" alt="Settings" loading="lazy">
+        <figcaption><span data-lang="zh">设置：主题、Java、语言</span><span data-lang="en">Settings: theme, Java, language</span></figcaption>
+      </figure>
+    </div>
+
+    <h2 id="stack"><span data-lang="zh">技术栈</span><span data-lang="en">Stack</span></h2>
+    <ul>
+      <li data-lang="zh">Electron 45、React 19、TypeScript 5；渲染层用 Vite，主进程与 preload 用 esbuild 打包。</li>
+      <li data-lang="en">Electron 45, React 19 and TypeScript 5; Vite for the renderer, esbuild for the main process and preload.</li>
+      <li data-lang="zh">进程隔离：<code>contextBridge</code> 暴露受控 API，渲染层不直接碰 Node。</li>
+      <li data-lang="en">Process isolation: a controlled API over <code>contextBridge</code>; the renderer never touches Node directly.</li>
+      <li data-lang="zh">打包：macOS 用 <code>@electron/packager</code>（arm64 dmg），Windows 用 <code>electron-builder</code>（NSIS x64）。</li>
+      <li data-lang="en">Packaging: <code>@electron/packager</code> on macOS (arm64 dmg) and <code>electron-builder</code> on Windows (NSIS x64).</li>
+      <li data-lang="zh">数据目录：macOS <code>~/Library/Application Support/SCL</code>，Windows <code>%APPDATA%\SCL</code>——配置、日志、自动下载的 Java 与本地 Bug 报告都在这里。</li>
+      <li data-lang="en">Data directories: <code>~/Library/Application Support/SCL</code> on macOS and <code>%APPDATA%\SCL</code> on Windows — config, logs, auto-downloaded Java and local bug reports live there.</li>
+    </ul>
+
+    <h2 id="limits"><span data-lang="zh">边界</span><span data-lang="en">Limits</span></h2>
+    <ul>
+      <li data-lang="zh">构建产物未做 Apple 公证：首次启动可能被 Gatekeeper 拦，需要在「隐私与安全性」里放行。</li>
+      <li data-lang="en">Builds are not notarised by Apple, so Gatekeeper may block the first launch; allow it under Privacy &amp; Security.</li>
+      <li data-lang="zh">许可证是 AGPL-3.0 + 商业双许可：开源可用，闭源或专有场景需另行取得商业授权。</li>
+      <li data-lang="en">Licensed AGPL-3.0 with a commercial option: open use is fine, closed or proprietary use needs a commercial licence.</li>
+    </ul>
+
+    <nav id="pager" class="pager" aria-label="Page navigation"></nav>
+    <div id="edit-row" class="edit-row"></div>
+  </main>
+
+  <aside id="page-toc" class="page-toc" aria-label="On this page"></aside>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+<script src="../../assets/js/site.js"></script>
+</body>
+</html>
